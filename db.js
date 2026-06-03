@@ -61,6 +61,85 @@ const DEFAULT_RACES = [
       { name: 'Halbling-Gewandtheit', description: 'Du kannst dich durch das Feld jeder Kreatur bewegen, die mindestens eine Größenkategorie größer ist als du.' }
     ],
     isDefault: true
+  },
+  {
+    id: 'aasimar',
+    name: 'Aasimar',
+    speed: 30,
+    abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    languages: ['Gemeinsprache', 'Eine weitere Sprache deiner Wahl'],
+    traits: [
+      { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 60 Fuß weit sehen.' },
+      { name: 'Himmlischer Widerstand', description: 'Du hast Resistenz gegen gleißenden Schaden und nekrotischen Schaden.' },
+      { name: 'Heilende Hände', description: 'Als Aktion kannst du eine Kreatur berühren und Trefferpunkte in Höhe deiner Stufe heilen (1x pro lange Rast).' },
+      { name: 'Lichtbringer', description: 'Du kennst den Zaubertrick Licht.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'dragonborn',
+    name: 'Drachenblütige',
+    speed: 30,
+    abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    languages: ['Gemeinsprache', 'Drachisch'],
+    traits: [
+      { name: 'Drachenahn', description: 'Wähle eine Drachenart. Du erhältst Resistenz gegen die entsprechende Schadensart (z. B. Feuer für Rote Drachen).' },
+      { name: 'Odemwaffe', description: 'Du kannst als Aktion eine Odemwaffe einsetzen (Linie oder Kegel). Kreaturen im Bereich müssen einen Rettungswurf machen (Schaden 1d10, skaliert mit Stufe, 1x pro kurze/lange Rast).' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'tiefling',
+    name: 'Tiefling',
+    speed: 30,
+    abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    languages: ['Gemeinsprache', 'Infernalisch'],
+    traits: [
+      { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 60 Fuß weit sehen.' },
+      { name: 'Höllischer Widerstand', description: 'Du hast Resistenz gegen Feuerschaden.' },
+      { name: 'Zwielichtiges Erbe', description: 'Du kennst den Zaubertrick Thaumaturgie. Ab Stufe 3 kannst du Höllischer Tadel wirken (1x pro lange Rast).' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'gnome',
+    name: 'Gnom',
+    speed: 25,
+    abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    languages: ['Gemeinsprache', 'Gnomisch'],
+    traits: [
+      { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 60 Fuß weit sehen.' },
+      { name: 'Gnomische Gerissenheit', description: 'Du hast Vorteil bei allen Rettungswürfen auf Intelligenz, Weisheit und Charisma gegen Magie.' },
+      { name: 'Tüftler', description: 'Du bist geübt mit Bastlerwerkzeug und kannst kleine mechanische Geräte bauen (z. B. ein Spielzeug, ein Zündholz oder eine Spieldose).' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'orc',
+    name: 'Ork',
+    speed: 30,
+    abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    languages: ['Gemeinsprache', 'Orkisch'],
+    traits: [
+      { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 60 Fuß weit sehen.' },
+      { name: 'Aggressiv', description: 'Als Bonusaktion kannst du dich bis zu deiner Bewegungsrate auf eine feindliche Kreatur zubewegen, die du sehen kannst.' },
+      { name: 'Zähe Ausdauer', description: 'Wenn du auf 0 Trefferpunkte reduziert wirst, aber nicht direkt stirbst, kannst du stattdessen auf 1 Trefferpunkt verbleiben (1x pro lange Rast).' },
+      { name: 'Mächtiger Körperbau', description: 'Du zählst als eine Größenkategorie größer, wenn es um deine Tragfähigkeit geht.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'goliath',
+    name: 'Goliath',
+    speed: 30,
+    abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    languages: ['Gemeinsprache', 'Riesisch'],
+    traits: [
+      { name: 'Steinernes Mitgefühl', description: 'Du kannst deine Reaktion nutzen, um erlittenen Schaden um 1d12 + Konstitutionsmodifikator zu reduzieren (Übungsbonus-mal pro lange Rast).' },
+      { name: 'Mächtiger Körperbau', description: 'Du zählst als eine Größenkategorie größer, wenn es um deine Tragfähigkeit geht.' },
+      { name: 'Bergsteiger', description: 'Du bist angepasst an große Höhen und hast Resistenz gegen Kälteschaden.' }
+    ],
+    isDefault: true
   }
 ];
 
@@ -137,6 +216,158 @@ const DEFAULT_CLASSES = [
     features: [
       { level: 1, name: 'Zauberwirken', description: 'Du kannst göttliche Zauber wirken. Basiert auf Weisheit.' },
       { level: 1, name: 'Göttliche Domäne', description: 'Wähle deine Domäne (z.B. Leben, Licht). Gewährt zusätzliche Zauber.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'barbarian',
+    name: 'Barbar',
+    hitDie: 12,
+    savingThrows: ['str', 'con'],
+    armorProficiencies: ['Leichte Rüstung', 'Mittelschwere Rüstung', 'Schilde'],
+    weaponProficiencies: ['Einfache Waffen', 'Kriegswaffen'],
+    isSpellcaster: false,
+    skillChoices: {
+      count: 2,
+      options: ['animal_handling', 'athletics', 'intimidation', 'nature', 'perception', 'survival']
+    },
+    features: [
+      { level: 1, name: 'Kampfrausch (Rage)', description: 'Gehe als Bonusaktion in einen Kampfrausch. Erhalte Vorteil auf Stärke-Würfe/-Rettungswürfe, +2 Schaden auf Stärke-Nahkampfangriffe und Resistenz gegen Hieb-, Stich- und Wuchtschaden.' },
+      { level: 1, name: 'Ungestützte Verteidigung', description: 'Wenn du keine Rüstung trägst, entspricht deine Rüstungsklasse (AC) 10 + DEX-Mod + CON-Mod.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'bard',
+    name: 'Barde',
+    hitDie: 8,
+    savingThrows: ['dex', 'cha'],
+    armorProficiencies: ['Leichte Rüstung'],
+    weaponProficiencies: ['Einfache Waffen', 'Handarmbrüste', 'Langschwerter', 'Rapier', 'Kurzschwerter'],
+    isSpellcaster: true,
+    spellcastingAbility: 'cha',
+    skillChoices: {
+      count: 3,
+      options: ['athletics', 'acrobatics', 'sleight_of_hand', 'stealth', 'arcana', 'history', 'investigation', 'nature', 'religion', 'animal_handling', 'insight', 'medicine', 'perception', 'survival', 'deception', 'intimidation', 'performance', 'persuasion']
+    },
+    features: [
+      { level: 1, name: 'Zauberwirken', description: 'Du kannst Bardenzauber wirken. Basiert auf Charisma.' },
+      { level: 1, name: 'Bardische Inspiration', description: 'Als Bonusaktion kannst du einer Kreatur in 60 Fuß einen Inspirationswürfel (1d6) geben, den sie auf einen Wurf addieren kann.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'druid',
+    name: 'Druide',
+    hitDie: 8,
+    savingThrows: ['int', 'wis'],
+    armorProficiencies: ['Leichte Rüstung', 'Mittelschwere Rüstung', 'Schilde'],
+    weaponProficiencies: ['Keulen', 'Dolche', 'Wurfpfeile', 'Streitkolben', 'Viertelstäbe', 'Krummsäbel', 'Sicheln', 'Schleudern', 'Speere'],
+    isSpellcaster: true,
+    spellcastingAbility: 'wis',
+    skillChoices: {
+      count: 2,
+      options: ['arcana', 'animal_handling', 'insight', 'medicine', 'nature', 'perception', 'religion', 'survival']
+    },
+    features: [
+      { level: 1, name: 'Zauberwirken', description: 'Du kannst Druidenzauber wirken. Basiert auf Weisheit.' },
+      { level: 1, name: 'Wildnisgespür / Druidisch', description: 'Du sprichst Druidisch und kennst den Druidcraft-Zaubertrick.' },
+      { level: 2, name: 'Tiergestalt (Wild Shape)', description: 'Als Bonusaktion kannst du die Gestalt eines Tieres annehmen.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'warlock',
+    name: 'Hexenmeister',
+    hitDie: 8,
+    savingThrows: ['wis', 'cha'],
+    armorProficiencies: ['Leichte Rüstung'],
+    weaponProficiencies: ['Einfache Waffen'],
+    isSpellcaster: true,
+    spellcastingAbility: 'cha',
+    skillChoices: {
+      count: 2,
+      options: ['arcana', 'deception', 'history', 'intimidation', 'investigation', 'nature', 'religion']
+    },
+    features: [
+      { level: 1, name: 'Paktmagie', description: 'Du kannst Paktzauber wirken. Deine Zauberslots regenerieren sich bei einer kurzen Rast und haben immer den maximalen Grad.' },
+      { level: 1, name: 'Pakt-Patron', description: 'Wähle einen Patron (z. B. der Archfey, der Fiend oder der Great Old One), der dir übernatürliche Mächte verleiht.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'sorcerer',
+    name: 'Zauberer',
+    hitDie: 6,
+    savingThrows: ['con', 'cha'],
+    armorProficiencies: ['Keine Rüstung'],
+    weaponProficiencies: ['Dolche', 'Darts', 'Schleudern', 'Viertelstäbe', 'Leichte Armbrüste'],
+    isSpellcaster: true,
+    spellcastingAbility: 'cha',
+    skillChoices: {
+      count: 2,
+      options: ['arcana', 'deception', 'insight', 'intimidation', 'persuasion', 'religion']
+    },
+    features: [
+      { level: 1, name: 'Zauberwirken', description: 'Du kannst Zauberer-Zauber wirken. Basiert auf Charisma.' },
+      { level: 1, name: 'Magischer Ursprung', description: 'Wähle die Quelle deiner innewohnenden Magie (z. B. Drachenblutlinie oder Wilde Magie).' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'ranger',
+    name: 'Waldläufer',
+    hitDie: 10,
+    savingThrows: ['str', 'dex'],
+    armorProficiencies: ['Leichte Rüstung', 'Mittelschwere Rüstung', 'Schilde'],
+    weaponProficiencies: ['Einfache Waffen', 'Kriegswaffen'],
+    isSpellcaster: true,
+    spellcastingAbility: 'wis',
+    skillChoices: {
+      count: 3,
+      options: ['animal_handling', 'athletics', 'insight', 'investigation', 'nature', 'perception', 'stealth', 'survival']
+    },
+    features: [
+      { level: 1, name: 'Zauberwirken', description: 'Du kannst Naturzauber wirken. Basiert auf Weisheit.' },
+      { level: 1, name: 'Erzfeind (Favored Enemy)', description: 'Du kennst den Zauber Mal des Jägers (Hunter\'s Mark) und kannst ihn wirken, ohne Konzentration aufrechterhalten zu müssen.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'monk',
+    name: 'Mönch',
+    hitDie: 8,
+    savingThrows: ['str', 'dex'],
+    armorProficiencies: ['Keine Rüstung'],
+    weaponProficiencies: ['Einfache Waffen', 'Kurzschwerter'],
+    isSpellcaster: false,
+    skillChoices: {
+      count: 2,
+      options: ['acrobatics', 'athletics', 'history', 'insight', 'religion', 'stealth']
+    },
+    features: [
+      { level: 1, name: 'Kampfkünste (Martial Arts)', description: 'Deine waffenlosen Schläge richten mehr Schaden an (1d6 auf Stufe 1) und du kannst einen unbewaffneten Schlag als Bonusaktion ausführen.' },
+      { level: 1, name: 'Ungestützte Verteidigung', description: 'Wenn du keine Rüstung und keinen Schild trägst, entspricht deine AC 10 + DEX-Mod + WIS-Mod.' }
+    ],
+    isDefault: true
+  },
+  {
+    id: 'paladin',
+    name: 'Paladin',
+    hitDie: 10,
+    savingThrows: ['wis', 'cha'],
+    armorProficiencies: ['Leichte Rüstung', 'Mittelschwere Rüstung', 'Schwere Rüstung', 'Schilde'],
+    weaponProficiencies: ['Einfache Waffen', 'Kriegswaffen'],
+    isSpellcaster: true,
+    spellcastingAbility: 'cha',
+    skillChoices: {
+      count: 2,
+      options: ['athletics', 'insight', 'intimidation', 'medicine', 'persuasion', 'religion']
+    },
+    features: [
+      { level: 1, name: 'Handauflegen (Lay on Hands)', description: 'Heile durch Berührung Trefferpunkte aus einem Pool in Höhe von 5 x Paladinstufe.' },
+      { level: 1, name: 'Zauberwirken', description: 'Du kannst Paladin-Zauber wirken. Basiert auf Charisma.' },
+      { level: 2, name: 'Göttliches Zerschmettern (Divine Smite)', description: 'Wenn du eine Kreatur triffst, kannst du einen Zauberplatz verbrauchen, um zusätzlichen gleißenden Schaden zuzufügen.' }
     ],
     isDefault: true
   }
@@ -245,11 +476,45 @@ const ALL_SKILLS = {
 
 // --- DATA SEEDING LOGIC ---
 function initializeDb() {
-  if (localStorage.getItem(STORAGE_KEYS.RACES) === null) {
+  const racesData = localStorage.getItem(STORAGE_KEYS.RACES);
+  if (racesData === null) {
     localStorage.setItem(STORAGE_KEYS.RACES, JSON.stringify(DEFAULT_RACES));
+  } else {
+    try {
+      const parsedRaces = JSON.parse(racesData);
+      let updated = false;
+      DEFAULT_RACES.forEach(defRace => {
+        if (!parsedRaces.some(r => r.id === defRace.id)) {
+          parsedRaces.push(defRace);
+          updated = true;
+        }
+      });
+      if (updated) {
+        localStorage.setItem(STORAGE_KEYS.RACES, JSON.stringify(parsedRaces));
+      }
+    } catch (e) {
+      console.error("Error updating races seed", e);
+    }
   }
-  if (localStorage.getItem(STORAGE_KEYS.CLASSES) === null) {
+  const classesData = localStorage.getItem(STORAGE_KEYS.CLASSES);
+  if (classesData === null) {
     localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(DEFAULT_CLASSES));
+  } else {
+    try {
+      const parsedClasses = JSON.parse(classesData);
+      let updated = false;
+      DEFAULT_CLASSES.forEach(defClass => {
+        if (!parsedClasses.some(c => c.id === defClass.id)) {
+          parsedClasses.push(defClass);
+          updated = true;
+        }
+      });
+      if (updated) {
+        localStorage.setItem(STORAGE_KEYS.CLASSES, JSON.stringify(parsedClasses));
+      }
+    } catch (e) {
+      console.error("Error updating classes seed", e);
+    }
   }
   if (localStorage.getItem(STORAGE_KEYS.BACKGROUNDS) === null) {
     localStorage.setItem(STORAGE_KEYS.BACKGROUNDS, JSON.stringify(DEFAULT_BACKGROUNDS));

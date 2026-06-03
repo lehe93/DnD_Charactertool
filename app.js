@@ -493,7 +493,7 @@ function renderClassCards() {
   const container = document.getElementById('class-cards-container');
   if (!container) return;
 
-  const classes = db.getClasses();
+  const classes = db.getClasses().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   container.innerHTML = '';
 
   classes.forEach(cls => {
@@ -571,7 +571,7 @@ function renderRaceCards() {
   const container = document.getElementById('race-cards-container');
   if (!container) return;
 
-  const races = db.getRaces();
+  const races = db.getRaces().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   container.innerHTML = '';
 
   races.forEach(race => {

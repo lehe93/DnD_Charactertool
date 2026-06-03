@@ -80,7 +80,7 @@ function renderDynamicFormCheckboxes() {
   const spellClassesContainer = document.getElementById('spell-classes-checkboxes');
   if (spellClassesContainer) {
     spellClassesContainer.innerHTML = '';
-    const classes = db.getClasses();
+    const classes = db.getClasses().sort((a, b) => a.name.localeCompare(b.name, 'de'));
     classes.forEach(cls => {
       spellClassesContainer.innerHTML += `
         <label><input type="checkbox" name="spell-class" value="${cls.id}"> ${cls.name}</label>
@@ -192,7 +192,7 @@ function renderRacesList() {
   const container = document.getElementById('editor-races-list');
   if (!container) return;
 
-  const races = db.getRaces();
+  const races = db.getRaces().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   container.innerHTML = '';
 
   races.forEach(race => {
@@ -317,7 +317,7 @@ function renderClassesList() {
   const container = document.getElementById('editor-classes-list');
   if (!container) return;
 
-  const classes = db.getClasses();
+  const classes = db.getClasses().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   container.innerHTML = '';
 
   classes.forEach(cls => {
