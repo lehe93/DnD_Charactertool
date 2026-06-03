@@ -333,7 +333,7 @@ function renderClassesList() {
     card.innerHTML = `
       <div class="editor-list-card-details">
         <h5>${cls.name} ${cls.isDefault ? '<span class="badge-default">Standard</span>' : ''}</h5>
-        <p>W6: d${cls.hitDie} | Rettungswürfe: ${saves} ${spellcasterText}</p>
+        <p>Trefferwürfel: W${cls.hitDie} | Rettungswürfe: ${saves} ${spellcasterText}</p>
       </div>
       <div>
         ${editBtnHtml}
@@ -455,7 +455,7 @@ function renderBackgroundsList() {
   const container = document.getElementById('editor-backgrounds-list');
   if (!container) return;
 
-  const bgs = db.getBackgrounds();
+  const bgs = db.getBackgrounds().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   container.innerHTML = '';
 
   bgs.forEach(bg => {

@@ -484,7 +484,63 @@ a:hover {
   border-radius: var(--border-radius-lg);
   padding: 30px;
   box-shadow: var(--shadow-md);
+  position: relative;
 }
+
+/* Floating Navigation Arrows */
+.creator-nav-arrow {
+  position: absolute;
+  top: 175px;
+  transform: translateY(-50%);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-color: var(--color-bg-card);
+  border: 2px solid var(--color-border-accent);
+  color: var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-lg);
+  transition: all var(--transition-fast);
+  z-index: 95;
+}
+
+.creator-nav-arrow:hover {
+  background-color: var(--color-accent);
+  color: var(--color-bg);
+  box-shadow: 0 0 15px var(--color-accent);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.creator-nav-arrow:disabled {
+  opacity: 0.15;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.creator-nav-arrow.arrow-left {
+  left: -25px;
+}
+
+.creator-nav-arrow.arrow-right {
+  right: -25px;
+}
+
+@media (max-width: 768px) {
+  .creator-nav-arrow {
+    width: 40px;
+    height: 40px;
+  }
+  .creator-nav-arrow.arrow-left {
+    left: -10px;
+  }
+  .creator-nav-arrow.arrow-right {
+    right: -10px;
+  }
+}
+
 
 /* Stepper Component */
 .stepper {
@@ -736,6 +792,28 @@ a:hover {
 .pool-item.dragging {
   opacity: 0.5;
   cursor: grabbing;
+}
+
+.pool-item.used {
+  opacity: 0.3;
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.pool-item.active-select {
+  background-color: var(--color-accent);
+  color: var(--color-bg);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 10px var(--color-accent);
+}
+
+.ability-row.drag-over {
+  background-color: var(--color-accent-light) !important;
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 8px var(--color-accent);
 }
 
 /* Point Buy Controls */

@@ -24,7 +24,8 @@
   <header class="app-header">
     <div class="header-logo">
       <i class="fa-solid fa-dice-d20 logo-icon"></i>
-      <h1>Charakter-Schmiede <span class="rule-badge">2024</span></h1>
+      <h1>Charakter-Schmiede</h1>
+      <span class="rule-badge">2024</span>
     </div>
     <nav class="main-nav">
       <button class="nav-btn active" id="nav-btn-library" data-target="tab-library">
@@ -73,6 +74,14 @@
         
         <!-- Main Form & Wizard -->
         <div class="creator-workspace">
+          <!-- Floating Navigation Arrows -->
+          <button class="creator-nav-arrow arrow-left" id="btn-arrow-prev" aria-label="Zurück" disabled>
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button class="creator-nav-arrow arrow-right" id="btn-arrow-next" aria-label="Weiter">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
           <!-- Stepper Headings (6 Steps) -->
           <div class="stepper">
             <div class="step-indicator active" data-step="1">
@@ -106,8 +115,36 @@
 
             <!-- STEP 1: CLASS SELECT -->
             <div class="step-panel active" id="step-1">
-              <h3>Wähle deine Klasse</h3>
-              <p class="step-desc">Deine Klasse bestimmt deinen Kampfstil, deine Rettungswürfe und deine Fähigkeiten auf Stufe 1.</p>
+              <h3>Wähle deine Klasse & Stufe</h3>
+              <p class="step-desc">Deine Klasse bestimmt deinen Kampfstil, deine Rettungswürfe und deine Fähigkeiten.</p>
+              
+              <!-- Level Selection Box -->
+              <div class="level-selection-box" style="margin-bottom: 25px; display: flex; align-items: center; gap: 15px; background: var(--color-bg-card); padding: 15px; border: 1px solid var(--color-border); border-radius: var(--border-radius-lg);">
+                <label for="creator-char-level" style="font-weight: 600; color: var(--color-accent); font-size: 1.1rem;"><i class="fa-solid fa-angles-up"></i> Charakter-Stufe (Level):</label>
+                <select id="creator-char-level" style="padding: 8px 15px; background: var(--color-bg-darker); border: 1px solid var(--color-border-accent); color: var(--color-text-bright); border-radius: var(--border-radius); font-weight: bold; font-size: 1.1rem; width: 100px;">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                  <option value="11">11</option>
+                  <option value="12">12</option>
+                  <option value="13">13</option>
+                  <option value="14">14</option>
+                  <option value="15">15</option>
+                  <option value="16">16</option>
+                  <option value="17">17</option>
+                  <option value="18">18</option>
+                  <option value="19">19</option>
+                  <option value="20">20</option>
+                </select>
+              </div>
+
               <div class="cards-grid" id="class-cards-container">
                 <!-- Dynamically generated class cards -->
               </div>
@@ -416,6 +453,33 @@
                   <div class="inventory-summary">
                     <span>Gesamtgewicht: <strong id="inv-total-weight">0</strong> lbs</span>
                   </div>
+
+                  <!-- Wealth Section -->
+                  <div class="wealth-section" style="margin-top: 20px; border-top: 1px solid var(--color-border); padding-top: 15px;">
+                    <h5 style="margin-bottom: 12px; color: var(--color-accent); font-size: 0.95rem; text-transform: uppercase;"><i class="fa-solid fa-coins"></i> Münzen & Vermögen</h5>
+                    <div class="wealth-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;">
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.7rem; color: #e5e5e5; display: block; margin-bottom: 4px; text-align: center;">Platin (PP)</label>
+                        <input type="number" id="coin-platinum" min="0" value="0" style="width: 100%; padding: 6px 2px; background-color: var(--color-bg-darker); border: 1px solid var(--color-border); color: var(--color-text-bright); border-radius: var(--border-radius); text-align: center; font-weight: bold; font-size: 0.85rem;">
+                      </div>
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.7rem; color: var(--color-accent); display: block; margin-bottom: 4px; text-align: center;">Gold (GP)</label>
+                        <input type="number" id="coin-gold" min="0" value="0" style="width: 100%; padding: 6px 2px; background-color: var(--color-bg-darker); border: 1px solid var(--color-border); color: var(--color-text-bright); border-radius: var(--border-radius); text-align: center; font-weight: bold; font-size: 0.85rem;">
+                      </div>
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.7rem; color: #a5a5a5; display: block; margin-bottom: 4px; text-align: center;">Elektrum (EM)</label>
+                        <input type="number" id="coin-electrum" min="0" value="0" style="width: 100%; padding: 6px 2px; background-color: var(--color-bg-darker); border: 1px solid var(--color-border); color: var(--color-text-bright); border-radius: var(--border-radius); text-align: center; font-weight: bold; font-size: 0.85rem;">
+                      </div>
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.7rem; color: #8a8a8a; display: block; margin-bottom: 4px; text-align: center;">Silber (SP)</label>
+                        <input type="number" id="coin-silver" min="0" value="0" style="width: 100%; padding: 6px 2px; background-color: var(--color-bg-darker); border: 1px solid var(--color-border); color: var(--color-text-bright); border-radius: var(--border-radius); text-align: center; font-weight: bold; font-size: 0.85rem;">
+                      </div>
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label style="font-size: 0.7rem; color: #cd7f32; display: block; margin-bottom: 4px; text-align: center;">Kupfer (CP)</label>
+                        <input type="number" id="coin-copper" min="0" value="0" style="width: 100%; padding: 6px 2px; background-color: var(--color-bg-darker); border: 1px solid var(--color-border); color: var(--color-text-bright); border-radius: var(--border-radius); text-align: center; font-weight: bold; font-size: 0.85rem;">
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -455,6 +519,25 @@
                 <div class="form-group">
                   <label for="char-background">Sonstige Notizen (z.B. Gottheit)</label>
                   <input type="text" id="char-background" placeholder="z.B. Bahamut, Moradin">
+                </div>
+
+                <div class="form-group">
+                  <label for="char-gender">Geschlecht</label>
+                  <select id="char-gender">
+                    <option value="">Wähle Geschlecht...</option>
+                    <option value="Männlich">Männlich</option>
+                    <option value="Weiblich">Weiblich</option>
+                    <option value="Divers">Divers</option>
+                    <option value="Nicht-binär">Nicht-binär</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="char-height">Körpergröße (in cm)</label>
+                  <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="number" id="char-height" placeholder="z.B. 175" min="1" max="1000" style="flex: 1;">
+                    <span id="char-size-category" class="badge-default" style="padding: 10px; font-weight: bold; min-width: 80px; text-align: center; background: var(--color-bg-secondary); border: 1px solid var(--color-border); border-radius: 6px; color: var(--color-text-secondary);">-</span>
+                  </div>
                 </div>
 
                 <div class="form-group full-width">
@@ -694,12 +777,12 @@
                   <input type="text" id="class-name-input" placeholder="z.B. Paladin" required>
                 </div>
                 <div class="form-group">
-                  <label for="class-hitdie-input">Trefferwürfel (Hit Die) *</label>
+                  <label for="class-hitdie-input">Trefferwürfel *</label>
                   <select id="class-hitdie-input">
-                    <option value="6">d6 (z.B. Magier)</option>
-                    <option value="8">d8 (z.B. Schurke, Kleriker)</option>
-                    <option value="10" selected>d10 (z.B. Kämpfer, Paladin)</option>
-                    <option value="12">d12 (z.B. Barbar)</option>
+                    <option value="6">W6 (z.B. Magier)</option>
+                    <option value="8">W8 (z.B. Schurke, Kleriker)</option>
+                    <option value="10" selected>W10 (z.B. Kämpfer, Paladin)</option>
+                    <option value="12">W12 (z.B. Barbar)</option>
                   </select>
                 </div>
 

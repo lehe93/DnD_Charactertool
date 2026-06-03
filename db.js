@@ -375,6 +375,116 @@ const DEFAULT_CLASSES = [
 
 const DEFAULT_BACKGROUNDS = [
   {
+    id: 'noble',
+    name: 'Adeliger',
+    eligibleStats: ['str', 'int', 'cha'],
+    skills: ['history', 'persuasion'],
+    featName: 'Geschickt (Skilled)',
+    featDesc: 'Du erhältst Übung in 3 beliebigen Fertigkeiten deiner Wahl.',
+    description: 'Du stammst aus einer wohlhabenden Familie mit Einfluss, Titeln und Privilegien.',
+    isDefault: true
+  },
+  {
+    id: 'acolyte',
+    name: 'Akolyth',
+    eligibleStats: ['int', 'wis', 'cha'],
+    skills: ['insight', 'religion'],
+    featName: 'Magie-Initiant (Magic Initiate - Kleriker)',
+    featDesc: 'Du erlernst zwei Cantrips (Zaubertrickstufe 0) deiner Wahl aus der Kleriker-Zauberliste.',
+    description: 'Du bist im Tempel aufgewachsen und hast den Göttern gedient.',
+    isDefault: true
+  },
+  {
+    id: 'farmer',
+    name: 'Bauer',
+    eligibleStats: ['str', 'con', 'wis'],
+    skills: ['animal_handling', 'nature'],
+    featName: 'Zähigkeit (Tough)',
+    featDesc: 'Deine Trefferpunkt-Maximalwerte steigen auf Stufe 1 um 2 und danach um weitere 2 pro Stufe.',
+    description: 'Du hast das Land bestellt, Vieh gezüchtet und ein einfaches Leben in Einklang mit der Natur geführt.',
+    isDefault: true
+  },
+  {
+    id: 'hermit',
+    name: 'Einsiedler',
+    eligibleStats: ['con', 'wis', 'cha'],
+    skills: ['medicine', 'religion'],
+    featName: 'Heiler (Healer)',
+    featDesc: 'Du kannst Wunden fachgerecht versorgen, um Verbündeten zusätzliche Heilung zu ermöglichen.',
+    description: 'Du hast lange Zeit in Abgeschiedenheit verbracht, um Weisheit, Stille oder Erleuchtung zu suchen.',
+    isDefault: true
+  },
+  {
+    id: 'merchant',
+    name: 'Händler',
+    eligibleStats: ['con', 'int', 'cha'],
+    skills: ['animal_handling', 'persuasion'],
+    featName: 'Glückspilz (Lucky)',
+    featDesc: 'Du erhältst Glückspunkte, mit denen du Würfe wiederholen oder Angriffe gegen dich erschweren kannst.',
+    description: 'Du hast Waren getauscht, Verträge verhandelt, Karawanen geleitet und Märkte bereist.',
+    isDefault: true
+  },
+  {
+    id: 'artisan',
+    name: 'Handwerker',
+    eligibleStats: ['str', 'dex', 'int'],
+    skills: ['athletics', 'insight'],
+    featName: 'Handwerker (Crafter)',
+    featDesc: 'Du bist geübt mit 3 Werkzeugen deiner Wahl und erhältst 20% Rabatt beim Kauf von nichtmagischen Gegenständen.',
+    description: 'Du bist Mitglied einer Gilde und meisterst die Herstellung von nützlichen oder schönen Gütern.',
+    isDefault: true
+  },
+  {
+    id: 'criminal',
+    name: 'Krimineller',
+    eligibleStats: ['dex', 'int', 'cha'],
+    skills: ['sleight_of_hand', 'stealth'],
+    featName: 'Aufmerksam (Alert)',
+    featDesc: 'Du erhältst +2 auf deine Initiativewürfe und kannst im Kampf deine Initiative mit Verbündeten tauschen.',
+    description: 'Du hast auf der Straße überlebt, kennst die Schattenseiten des Gesetzes und hast Kontakte zur Unterwelt.',
+    isDefault: true
+  },
+  {
+    id: 'traveler',
+    name: 'Reisender',
+    eligibleStats: ['dex', 'con', 'wis'],
+    skills: ['insight', 'perception'],
+    featName: 'Aufmerksam (Alert)',
+    featDesc: 'Du erhältst +2 auf deine Initiativewürfe und kannst im Kampf deine Initiative mit Verbündeten tauschen.',
+    description: 'Du hast ferne Länder bereist, bist auf Straßen und Pfaden zu Hause und hast fremde Kulturen kennengelernt.',
+    isDefault: true
+  },
+  {
+    id: 'charlatan',
+    name: 'Scharlatan',
+    eligibleStats: ['dex', 'int', 'cha'],
+    skills: ['deception', 'sleight_of_hand'],
+    featName: 'Geschickt (Skilled)',
+    featDesc: 'Du erhältst Übung in 3 beliebigen Fertigkeiten deiner Wahl.',
+    description: 'Du bist ein Meister der Täuschung, der mit Tricks, Gerüchten und falschen Identitäten seinen Lebensunterhalt verdient.',
+    isDefault: true
+  },
+  {
+    id: 'scribe',
+    name: 'Schreiber',
+    eligibleStats: ['dex', 'int', 'wis'],
+    skills: ['history', 'investigation'],
+    featName: 'Geschickt (Skilled)',
+    featDesc: 'Du erhältst Übung in 3 beliebigen Fertigkeiten deiner Wahl.',
+    description: 'Du hast Dokumente kopiert, Verträge aufgesetzt, Archive verwaltet und dein Leben dem geschriebenen Wort gewidmet.',
+    isDefault: true
+  },
+  {
+    id: 'sailor',
+    name: 'Seemann',
+    eligibleStats: ['str', 'dex', 'wis'],
+    skills: ['athletics', 'perception'],
+    featName: 'Kneipenschläger (Tavern Brawler)',
+    featDesc: 'Deine waffenlosen Schläge richten mehr Schaden aus und du kannst getroffene Ziele wegschubsen.',
+    description: 'Du hast auf Schiffen gedient, die Meere befahren, Stürmen getrotzt und raue Häfen besucht.',
+    isDefault: true
+  },
+  {
     id: 'soldier',
     name: 'Soldat',
     eligibleStats: ['str', 'dex', 'con'],
@@ -385,48 +495,106 @@ const DEFAULT_BACKGROUNDS = [
     isDefault: true
   },
   {
-    id: 'acolyte',
-    name: 'Akoluth',
-    eligibleStats: ['int', 'wis', 'cha'],
-    skills: ['insight', 'religion'],
-    featName: 'Magie-Initiant (Magic Initiate)',
-    featDesc: 'Du erlernst zwei Cantrips (Zaubertrickstufe 0) deiner Wahl aus der Kleriker-Zauberliste.',
-    description: 'Du bist im Tempel aufgewachsen und hast den Göttern gedient.',
+    id: 'entertainer',
+    name: 'Unterhaltungskünstler',
+    eligibleStats: ['dex', 'con', 'cha'],
+    skills: ['acrobatics', 'performance'],
+    featName: 'Musiker (Musician)',
+    featDesc: 'Nach einer Rast kannst du deinen Gefährten inspirierende Lieder vorspielen, um ihnen temporäre Trefferpunkte zu verleihen.',
+    description: 'Du lebst vom Applaus, spielst Instrumente, erzählst Geschichten oder führst Kunststücke auf.',
     isDefault: true
   },
   {
-    id: 'thief',
-    name: 'Dieb / Krimineller',
-    eligibleStats: ['dex', 'int', 'cha'],
-    skills: ['sleight_of_hand', 'stealth'],
+    id: 'guard',
+    name: 'Wache',
+    eligibleStats: ['str', 'dex', 'wis'],
+    skills: ['athletics', 'perception'],
     featName: 'Aufmerksam (Alert)',
     featDesc: 'Du erhältst +2 auf deine Initiativewürfe und kannst im Kampf deine Initiative mit Verbündeten tauschen.',
-    description: 'Du hast auf der Straße überlebt und kennst die Schattenseiten des Gesetzes.',
+    description: 'Du hast Stadttore bewacht, Patrouillen geleitet und für Recht, Ordnung und Sicherheit gesorgt.',
     isDefault: true
   },
   {
-    id: 'scholar',
-    name: 'Gelehrter',
-    eligibleStats: ['int', 'wis', 'cha'],
+    id: 'wayfinder',
+    name: 'Wegfinder',
+    eligibleStats: ['dex', 'con', 'wis'],
+    skills: ['stealth', 'survival'],
+    featName: 'Zähigkeit (Tough)',
+    featDesc: 'Deine Trefferpunkt-Maximalwerte steigen auf Stufe 1 um 2 und danach um weitere 2 pro Stufe.',
+    description: 'Du führst Reisende sicher durch unwegsames Gelände, kennst geheime Pfade und jagst in der Wildnis.',
+    isDefault: true
+  },
+  {
+    id: 'sage',
+    name: 'Weiser',
+    eligibleStats: ['con', 'int', 'wis'],
     skills: ['arcana', 'history'],
-    featName: 'Geschickt (Skilled)',
-    featDesc: 'Du erhältst Übung in 3 beliebigen Fertigkeiten deiner Wahl.',
-    description: 'Du hast dein Leben dem Studium von Büchern und altem Wissen gewidmet.',
+    featName: 'Magie-Initiant (Magic Initiate - Magier)',
+    featDesc: 'Du erlernst zwei Cantrips (Zaubertrickstufe 0) deiner Wahl aus der Magier-Zauberliste.',
+    description: 'Du hast dein Leben dem Studium von Büchern, Bibliotheken und altem, verborgenem Wissen gewidmet.',
     isDefault: true
   }
 ];
 
 const DEFAULT_SPELLS = [
-  { id: 'firebolt', name: 'Feuerpfeil (Fire Bolt)', level: 0, school: 'Evokation', details: 'Fernkampf-Zauberangriff. 1d10 Feuerschaden.', classes: ['wizard'], isDefault: true },
-  { id: 'magehand', name: 'Magierhand (Mage Hand)', level: 0, school: 'Beschwörung', details: 'Erschafft eine unsichtbare Hand, die Objekte bis 10 Pfund bewegen kann.', classes: ['wizard'], isDefault: true },
-  { id: 'light', name: 'Licht (Light)', level: 0, school: 'Hervorrufung', details: 'Lässt einen Gegenstand für 1 Stunde hell leuchten.', classes: ['wizard', 'cleric'], isDefault: true },
-  { id: 'guidance', name: 'Wegweisung (Guidance)', level: 0, school: 'Erkenntnis', details: 'Ziel erhält +1d4 auf den nächsten Attributswurf.', classes: ['cleric'], isDefault: true },
-  { id: 'sacred_flame', name: 'Heiliges Flämmchen', level: 0, school: 'Evokation', details: 'Ziel muss DEX Rettungswurf machen oder erleidet 1d8 gleißenden Schaden.', classes: ['cleric'], isDefault: true },
-  
-  { id: 'magic_missile', name: 'Magisches Geschoss', level: 1, school: 'Evokation', details: 'Erschafft 3 Geschosse, die unfehlbar treffen. Je 1d4 + 1 Kraftschaden.', classes: ['wizard'], isDefault: true },
-  { id: 'shield_spell', name: 'Schild (Shield)', level: 1, school: 'Abwehr', details: 'Reaktion bei Angriff. +5 AC bis zum nächsten Zug und immun gegen Magisches Geschoss.', classes: ['wizard'], isDefault: true },
-  { id: 'cure_wounds', name: 'Wunden heilen', level: 1, school: 'Beschwörung', details: 'Heilt eine berührte Kreatur um 1d8 + Zauberattribut-Modifikator HP.', classes: ['cleric'], isDefault: true },
-  { id: 'healing_word', name: 'Heilendes Wort', level: 1, school: 'Beschwörung', details: 'Bonusaktion. Heilt eine sichtbare Kreatur in 60 Fuß um 1d4 + Zauberattribut-Mod.', classes: ['cleric'], isDefault: true }
+  // --- ZAUBERTRICKS (LEVEL 0) ---
+  { id: 'firebolt', name: 'Feuerpfeil (Fire Bolt)', level: 0, school: 'Evokation', details: 'Fernkampf-Zauberangriff. Verursacht 1d10 Feuerschaden.', classes: ['wizard', 'sorcerer'], isDefault: true },
+  { id: 'magehand', name: 'Magierhand (Mage Hand)', level: 0, school: 'Beschwörung', details: 'Erschafft eine unsichtbare Hand, die Objekte bis zu 10 Pfund bewegen kann.', classes: ['wizard', 'sorcerer', 'warlock', 'bard'], isDefault: true },
+  { id: 'light', name: 'Licht (Light)', level: 0, school: 'Hervorrufung', details: 'Lässt einen Gegenstand für 1 Stunde im Radius von 20 Fuß hell leuchten.', classes: ['wizard', 'cleric', 'bard', 'sorcerer', 'paladin', 'druid'], isDefault: true },
+  { id: 'guidance', name: 'Wegweisung (Guidance)', level: 0, school: 'Erkenntnis', details: 'Ziel erhält innerhalb von 1 Min. +1d4 auf einen Attributswurf deiner Wahl.', classes: ['cleric', 'druid', 'ranger', 'paladin'], isDefault: true },
+  { id: 'sacred_flame', name: 'Heiliges Flämmchen (Sacred Flame)', level: 0, school: 'Evokation', details: 'Ziel muss Rettungswurf (DEX) bestehen oder erleidet 1d8 gleißenden Schaden. Ignoriert Deckung.', classes: ['cleric', 'paladin'], isDefault: true },
+  { id: 'mind_sliver', name: 'Gedankensprung (Mind Sliver)', level: 0, school: 'Verzauberung', details: 'Ziel muss Rettungswurf (INT) bestehen oder erleidet 1d6 mentalen Schaden und -1d4 auf den nächsten Rettungswurf.', classes: ['sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'blade_ward', name: 'Klingenbann (Blade Ward)', level: 0, school: 'Abwehr', details: 'Du hast bis zum Ende deines nächsten Zuges Resistenz gegen Hieb-, Stich- und Wuchtschaden.', classes: ['bard', 'sorcerer', 'warlock', 'wizard', 'ranger', 'paladin', 'druid', 'cleric'], isDefault: true },
+  { id: 'druidcraft', name: 'Druidenkunst (Druidcraft)', level: 0, school: 'Transmutation', details: 'Erschafft kleine Natureffekte (z.B. Wettervorhersage, Knospen öffnen, Harmloses Feuer).', classes: ['druid', 'ranger'], isDefault: true },
+  { id: 'thorn_whip', name: 'Dornenpeitsche (Thorn Whip)', level: 0, school: 'Transmutation', details: 'Nahkampf-Zauberangriff (Reichweite 30 Fuß). Verursacht 1d6 Hiebschaden und zieht Ziel 10 Fuß näher.', classes: ['druid', 'ranger'], isDefault: true },
+  { id: 'ray_of_frost', name: 'Eiskälte (Ray of Frost)', level: 0, school: 'Evokation', details: 'Fernkampf-Zauberangriff. Verursacht 1d8 Kälteschaden und reduziert die Bewegungsrate des Ziels um 10 Fuß.', classes: ['wizard', 'sorcerer'], isDefault: true },
+  { id: 'mending', name: 'Ausbessern (Mending)', level: 0, school: 'Transmutation', details: 'Repariert einen einzelnen Riss oder Bruch in einem Gegenstand (bis zu 1 Fuß Kantenlänge).', classes: ['bard', 'cleric', 'druid', 'ranger', 'sorcerer', 'wizard'], isDefault: true },
+  { id: 'poison_spray', name: 'Giftspruch (Poison Spray)', level: 0, school: 'Beschwörung', details: 'Ziel in 10 Fuß muss Rettungswurf (CON) bestehen oder erleidet 1d12 Giftschaden.', classes: ['druid', 'sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'shocking_grasp', name: 'Schockgriff (Shocking Grasp)', level: 0, school: 'Evokation', details: 'Nahkampf-Zauberangriff (Vorteil gegen gerüstete Ziele). Verursacht 1d8 Blitzschaden; Ziel kann keine Reaktionen nutzen.', classes: ['sorcerer', 'wizard'], isDefault: true },
+  { id: 'shillelagh', name: 'Shillelagh', level: 0, school: 'Transmutation', details: 'Verwandelt eine Keule/Viertelstab in eine magische Waffe (1d8 Schaden, nutzt Weisheit für Angriffe).', classes: ['druid', 'ranger'], isDefault: true },
+  { id: 'thaumaturgy', name: 'Thaumaturgie (Thaumaturgy)', level: 0, school: 'Transmutation', details: 'Erschafft kleine Wunder (z.B. donnernde Stimme, Türen knallen, Flammenfarbe ändern) für 1 Minute.', classes: ['cleric', 'paladin'], isDefault: true },
+  { id: 'minor_illusion', name: 'Kleine Illusion (Minor Illusion)', level: 0, school: 'Illusion', details: 'Erschafft ein Bild oder ein Geräusch in einem Bereich bis zu 5 Fuß Kantenlänge.', classes: ['bard', 'sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'eldritch_blast', name: 'Schauriger Strahl (Eldritch Blast)', level: 0, school: 'Evokation', details: 'Fernkampf-Zauberangriff (Reichweite 120 Fuß). Verursacht 1d10 Kraftschaden. Skaliert mit Stufe.', classes: ['warlock'], isDefault: true },
+  { id: 'message', name: 'Gedankenbotschaft (Message)', level: 0, school: 'Transmutation', details: 'Flüstere eine Nachricht an eine Kreatur in 120 Fuß Entfernung. Sie kann flüsternd antworten.', classes: ['bard', 'sorcerer', 'wizard'], isDefault: true },
+  { id: 'vicious_mockery', name: 'Grausamer Spott (Vicious Mockery)', level: 0, school: 'Verzauberung', details: 'Ziel muss Rettungswurf (WIS) bestehen oder erleidet 1d4 mentalen Schaden und Nachteil beim nächsten Angriff.', classes: ['bard'], isDefault: true },
+  { id: 'frostbite', name: 'Frostbiss (Frostbite)', level: 0, school: 'Evokation', details: 'Ziel muss Rettungswurf (CON) bestehen oder erleidet 1d6 Kälteschaden und Nachteil beim nächsten Waffenangriff.', classes: ['druid', 'sorcerer', 'warlock', 'wizard', 'ranger'], isDefault: true },
+  { id: 'produce_flame', name: 'Feuerspucken (Produce Flame)', level: 0, school: 'Beschwörung', details: 'Eine Flamme erscheint in deiner Hand. Spendet Licht oder kann als Fernkampfangriff für 1d8 Feuerschaden geworfen werden.', classes: ['druid', 'ranger'], isDefault: true },
+  { id: 'resistance', name: 'Resistenz (Resistance)', level: 0, school: 'Abwehr', details: 'Kreatur erhält innerhalb von 1 Min. +1d4 auf den nächsten Rettungswurf deiner Wahl.', classes: ['cleric', 'druid', 'ranger', 'paladin'], isDefault: true },
+  { id: 'acid_splash', name: 'Säurespritzer (Acid Splash)', level: 0, school: 'Beschwörung', details: 'Säureblase verursacht 1d6 Säureschaden bei einer Kreatur oder zwei nebeneinanderstehenden (DEX-Rettungswurf).', classes: ['sorcerer', 'wizard'], isDefault: true },
+  { id: 'sword_burst', name: 'Schwertkonfrontation (Sword Burst)', level: 0, school: 'Beschwörung', details: 'Klingenwirbel umgibt dich. Alle Kreaturen in 5 Fuß müssen Rettungswurf (DEX) machen oder erleiden 1d6 Kraftschaden.', classes: ['sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'thunderclap', name: 'Donnerknall (Thunderclap)', level: 0, school: 'Evokation', details: 'Erzeugt ein lautes Donnern. Kreaturen in 5 Fuß müssen Rettungswurf (CON) machen oder erleidet 1d6 Donnerschaden.', classes: ['bard', 'druid', 'sorcerer', 'warlock', 'wizard'], isDefault: true },
+
+  // --- ZAUBER 1. GRADS (LEVEL 1) ---
+  { id: 'magic_missile', name: 'Magisches Geschoss (Magic Missile)', level: 1, school: 'Evokation', details: 'Erschafft 3 Geschosse, die unfehlbar treffen. Jedes verursacht 1d4 + 1 Kraftschaden.', classes: ['wizard', 'sorcerer'], isDefault: true },
+  { id: 'shield_spell', name: 'Schild (Shield)', level: 1, school: 'Abwehr', details: 'Reaktion bei Angriff. +5 Rüstungsklasse (AC) bis zum nächsten Zug und immun gegen Magisches Geschoss.', classes: ['wizard', 'sorcerer'], isDefault: true },
+  { id: 'cure_wounds', name: 'Wunden heilen (Cure Wounds)', level: 1, school: 'Beschwörung', details: 'Heilt eine berührte Kreatur um 1d8 + dein Zauberattribut-Modifikator Trefferpunkte.', classes: ['cleric', 'bard', 'druid', 'ranger', 'paladin'], isDefault: true },
+  { id: 'healing_word', name: 'Heilendes Wort (Healing Word)', level: 1, school: 'Beschwörung', details: 'Bonusaktion. Heilt eine sichtbare Kreatur in 60 Fuß um 1d4 + dein Zauberattribut-Modifikator Trefferpunkte.', classes: ['cleric', 'bard', 'druid'], isDefault: true },
+  { id: 'bless', name: 'Segen (Bless)', level: 1, school: 'Verzauberung', details: 'Bis zu 3 Kreaturen addieren +1d4 auf ihre Angriffs- und Rettungswürfe für 1 Minute (Konzentration).', classes: ['cleric', 'paladin'], isDefault: true },
+  { id: 'shield_of_faith', name: 'Bannschild (Shield of Faith)', level: 1, school: 'Abwehr', details: 'Erhöht die Rüstungsklasse (AC) einer Kreatur in 60 Fuß um +2 für bis zu 10 Minuten (Konzentration).', classes: ['cleric', 'paladin'], isDefault: true },
+  { id: 'thunderwave', name: 'Donnerwoge (Thunderwave)', level: 1, school: 'Evokation', details: 'Verursacht 2d8 Donnerschaden in einem 15-Fuß-Würfel und stößt getroffene Kreaturen 10 Fuß zurück.', classes: ['wizard', 'sorcerer', 'druid', 'bard'], isDefault: true },
+  { id: 'sleep', name: 'Schlaf (Sleep)', level: 1, school: 'Verzauberung', details: 'Schläfert Kreaturen in einem Bereich ein (Ziele werden kampfunfähig oder schlafen ein).', classes: ['wizard', 'sorcerer', 'bard'], isDefault: true },
+  { id: 'sanctuary', name: 'Heiligtum (Sanctuary)', level: 1, school: 'Abwehr', details: 'Schützt eine Kreatur vor Angriffen. Angreifer müssen Rettungswurf (WIS) bestehen oder neuen Angriff wählen.', classes: ['cleric', 'paladin'], isDefault: true },
+  { id: 'hellish_rebuke', name: 'Höllischer Tadel (Hellish Rebuke)', level: 1, school: 'Evokation', details: 'Reaktion bei Schaden. Angreifer erleidet 2d10 Feuerschaden (DEX-Rettungswurf für Halbschaden).', classes: ['warlock'], isDefault: true },
+  { id: 'witch_bolt', name: 'Hexenpfeil (Witch Bolt)', level: 1, school: 'Evokation', details: 'Fernkampf-Zauberangriff. Verursacht 1d12 Blitzschaden und erlaubt es, jede Runde per Aktion erneut 1d12 Schaden zuzufügen.', classes: ['wizard', 'sorcerer', 'warlock'], isDefault: true },
+  { id: 'hex', name: 'Verhexen (Hex)', level: 1, school: 'Erkenntnis', details: 'Bonusaktion. Fügt dem Ziel 1d6 nekrotischen Schaden bei Treffern zu und gibt Nachteil auf ein gewähltes Attribut.', classes: ['warlock'], isDefault: true },
+  { id: 'hunters_mark', name: 'Mal des Jägers (Hunter\'s Mark)', level: 1, school: 'Erkenntnis', details: 'Bonusaktion. Fügt markiertem Ziel 1d6 Schaden bei Treffern zu und erleichtert Spurensuchen (Konzentration).', classes: ['ranger'], isDefault: true },
+  { id: 'goodberry', name: 'Gutes Beerenkraut (Goodberry)', level: 1, school: 'Transmutation', details: 'Erschafft 10 magische Beeren. Jede Beere heilt 1 Trefferpunkt und sättigt für einen Tag.', classes: ['druid', 'ranger'], isDefault: true },
+  { id: 'entangle', name: 'Verstricken (Entangle)', level: 1, school: 'Beschwörung', details: 'Pflanzen halten Kreaturen in einem 20-Fuß-Bereich fest (Rettungswurf STR zum Befreien).', classes: ['druid', 'ranger'], isDefault: true },
+  { id: 'animal_friendship', name: 'Tierfreundschaft (Animal Friendship)', level: 1, school: 'Verzauberung', details: 'Überzeugt ein Tier mit INT < 4 in 30 Fuß, dass du ihm nichts Böses willst (24 Std.).', classes: ['bard', 'druid', 'ranger'], isDefault: true },
+  { id: 'tashas_laughter', name: 'Hässliches Lachen (Tasha\'s Hideous Laughter)', level: 1, school: 'Verzauberung', details: 'Ziel bricht in hysterisches Lachen aus, stürzt liegend zu Boden und wird kampfunfähig (Konzentration).', classes: ['bard', 'wizard'], isDefault: true },
+  { id: 'color_spray', name: 'Farbe sprühen (Color Spray)', level: 1, school: 'Illusion', details: 'Erschafft einen bunten Lichtkegel von 15 Fuß. Blendet Kreaturen darin bis zum Ende deines nächsten Zuges.', classes: ['wizard', 'sorcerer'], isDefault: true },
+  { id: 'burning_hands', name: 'Brennende Hände (Burning Hands)', level: 1, school: 'Evokation', details: 'Verursacht 3d6 Feuerschaden in einem 15-Fuß-Kegel (DEX-Rettungswurf für Halbschaden).', classes: ['wizard', 'sorcerer'], isDefault: true },
+  { id: 'faerie_fire', name: 'Feenfeuer (Faerie Fire)', level: 1, school: 'Evokation', details: 'Umreißt Objekte/Kreaturen im Bereich mit Licht. Angriffe gegen sie haben Vorteil (Konzentration).', classes: ['bard', 'druid'], isDefault: true },
+  { id: 'identify', name: 'Identifizieren (Identify)', level: 1, school: 'Erkenntnis', details: 'Erforsche bei Berührung die Eigenschaften, Funktionen und Ladungen eines magischen Gegenstands.', classes: ['bard', 'wizard'], isDefault: true },
+  { id: 'silent_image', name: 'Lautlose Täuschung (Silent Image)', level: 1, school: 'Illusion', details: 'Erschafft eine visuelle Illusion (z.B. Kreatur, Objekt) bis zu 15 Fuß Größe (Konzentration).', classes: ['bard', 'sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'command', name: 'Befehl (Command)', level: 1, school: 'Verzauberung', details: 'Zwingt eine Kreatur in 60 Fuß Entfernung, einem einwortigen Befehl wie "Halt" oder "Flieh" zu folgen.', classes: ['cleric', 'paladin', 'warlock', 'bard'], isDefault: true },
+  { id: 'expeditious_retreat', name: 'Gleitender Schritt (Expeditious Retreat)', level: 1, school: 'Transmutation', details: 'Bonusaktion. Erlaubt es dir, sofort und als Bonusaktion in jedem deiner Züge zu spurten.', classes: ['sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'false_life', name: 'Falsches Leben (False Life)', level: 1, school: 'Nekromantie', details: 'Gewährt dir 1d4 + 4 temporäre Trefferpunkte für eine Stunde.', classes: ['sorcerer', 'warlock', 'wizard'], isDefault: true },
+  { id: 'alarm_spell', name: 'Wachsame Warnung (Alarm)', level: 1, school: 'Abwehr', details: 'Sichert ein Gebiet von 20 Fuß. Löst mentalen oder hörbaren Alarm bei unbefugtem Betreten aus (8 Std.).', classes: ['ranger', 'wizard'], isDefault: true },
+  { id: 'divine_smite', name: 'Göttliches Zerschmettern (Divine Smite)', level: 1, school: 'Evokation', details: 'Bonusaktion nach einem Treffer mit einer Nahkampfwaffe. Fügt +2d8 gleißenden Schaden hinzu.', classes: ['paladin'], isDefault: true },
+  { id: 'thunderous_smite', name: 'Donnerndes Zerschmettern (Thunderous Smite)', level: 1, school: 'Evokation', details: 'Bonusaktion. Nächster Nahkampftreffer verursacht +2d6 Donnerschaden und stößt Ziel ggf. um.', classes: ['paladin'], isDefault: true },
+  { id: 'fog_cloud', name: 'Nebelwolke (Fog Cloud)', level: 1, school: 'Beschwörung', details: 'Erschafft eine Nebelkugel im Radius von 20 Fuß, die die Sicht vollständig blockiert (Konzentration).', classes: ['druid', 'ranger', 'sorcerer', 'wizard'], isDefault: true },
+  { id: 'absorb_elements', name: 'Elemente absorbieren (Absorb Elements)', level: 1, school: 'Abwehr', details: 'Reaktion auf erlittenen Elementschaden. Gewährt Resistenz und fügt +1d6 des Schadens beim nächsten Nahkampfangriff zu.', classes: ['druid', 'ranger', 'sorcerer', 'wizard'], isDefault: true }
 ];
 
 const DEFAULT_EQUIPMENT = [
@@ -516,11 +684,31 @@ function initializeDb() {
       console.error("Error updating classes seed", e);
     }
   }
-  if (localStorage.getItem(STORAGE_KEYS.BACKGROUNDS) === null) {
+  const backgroundsData = localStorage.getItem(STORAGE_KEYS.BACKGROUNDS);
+  if (backgroundsData === null) {
     localStorage.setItem(STORAGE_KEYS.BACKGROUNDS, JSON.stringify(DEFAULT_BACKGROUNDS));
+  } else {
+    try {
+      const parsedBackgrounds = JSON.parse(backgroundsData);
+      const customBackgrounds = parsedBackgrounds.filter(bg => !bg.isDefault);
+      const updatedBackgrounds = [...DEFAULT_BACKGROUNDS, ...customBackgrounds];
+      localStorage.setItem(STORAGE_KEYS.BACKGROUNDS, JSON.stringify(updatedBackgrounds));
+    } catch (e) {
+      console.error("Error updating backgrounds seed", e);
+    }
   }
-  if (localStorage.getItem(STORAGE_KEYS.SPELLS) === null) {
+  const spellsData = localStorage.getItem(STORAGE_KEYS.SPELLS);
+  if (spellsData === null) {
     localStorage.setItem(STORAGE_KEYS.SPELLS, JSON.stringify(DEFAULT_SPELLS));
+  } else {
+    try {
+      const parsedSpells = JSON.parse(spellsData);
+      const customSpells = parsedSpells.filter(s => !s.isDefault);
+      const updatedSpells = [...DEFAULT_SPELLS, ...customSpells];
+      localStorage.setItem(STORAGE_KEYS.SPELLS, JSON.stringify(updatedSpells));
+    } catch (e) {
+      console.error("Error updating spells seed", e);
+    }
   }
   if (localStorage.getItem(STORAGE_KEYS.EQUIPMENT) === null) {
     localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(DEFAULT_EQUIPMENT));

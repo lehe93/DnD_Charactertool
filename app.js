@@ -27,7 +27,12 @@ let state = {
     // Array of chosen spell IDs
     selectedSpells: [],
     // Array of inventory items
-    inventory: []
+    inventory: [],
+    platinum: 0,
+    gold: 0,
+    electrum: 0,
+    silver: 0,
+    copper: 0
   },
   // Temporary wizard state
   statMethod: 'standard', // standard, pointbuy, roll
@@ -53,6 +58,9 @@ const dom = {
   // Creator Workspace
   wizardPrev: document.getElementById('btn-wizard-prev'),
   wizardNext: document.getElementById('btn-wizard-next'),
+  arrowPrev: document.getElementById('btn-arrow-prev'),
+  arrowNext: document.getElementById('btn-arrow-next'),
+  creatorCharLevel: document.getElementById('creator-char-level'),
   stepIndicators: document.querySelectorAll('.step-indicator'),
   stepPanels: document.querySelectorAll('.step-panel'),
   
@@ -76,6 +84,11 @@ const dom = {
   eqCatalogList: document.getElementById('eq-catalog-list'),
   eqInventoryList: document.getElementById('eq-inventory-list'),
   invTotalWeight: document.getElementById('inv-total-weight'),
+  coinPlatinum: document.getElementById('coin-platinum'),
+  coinGold: document.getElementById('coin-gold'),
+  coinElectrum: document.getElementById('coin-electrum'),
+  coinSilver: document.getElementById('coin-silver'),
+  coinCopper: document.getElementById('coin-copper'),
   
   // Details & Export (Step 6)
   charName: document.getElementById('char-name'),
@@ -84,6 +97,9 @@ const dom = {
   charBackground: document.getElementById('char-background'),
   charAppearance: document.getElementById('char-appearance'),
   charBackstory: document.getElementById('char-backstory'),
+  charGender: document.getElementById('char-gender'),
+  charHeight: document.getElementById('char-height'),
+  charSizeCategory: document.getElementById('char-size-category'),
   btnExportPdf: document.getElementById('btn-export-pdf'),
   btnExportJson: document.getElementById('btn-export-json'),
   btnSaveToVault: document.getElementById('btn-save-to-vault'),
@@ -205,7 +221,14 @@ function startNewCharacter() {
     backgroundBonusChoice: { plusTwo: '', plusOne: '' },
     proficientSkills: [],
     selectedSpells: [],
-    inventory: []
+    inventory: [],
+    platinum: 0,
+    gold: 0,
+    electrum: 0,
+    silver: 0,
+    copper: 0,
+    gender: '',
+    height: ''
   };
 
   state.wizardStep = 1;
@@ -213,10 +236,19 @@ function startNewCharacter() {
   
   dom.charName.value = '';
   dom.charLevel.value = 1;
+  if (dom.creatorCharLevel) dom.creatorCharLevel.value = 1;
+  if (dom.coinPlatinum) dom.coinPlatinum.value = 0;
+  if (dom.coinGold) dom.coinGold.value = 0;
+  if (dom.coinElectrum) dom.coinElectrum.value = 0;
+  if (dom.coinSilver) dom.coinSilver.value = 0;
+  if (dom.coinCopper) dom.coinCopper.value = 0;
   dom.charAlignment.value = '';
   dom.charBackground.value = '';
   dom.charAppearance.value = '';
   dom.charBackstory.value = '';
+  if (dom.charGender) dom.charGender.value = '';
+  if (dom.charHeight) dom.charHeight.value = '';
+  if (dom.charSizeCategory) dom.charSizeCategory.innerText = '-';
 
   changeStatMethod('standard');
   switchTab('tab-creator');
@@ -251,12 +283,29 @@ function renderLibrary() {
     const modDex = getModSign(calculateMod(totalStats.dex));
     const modCon = getModSign(calculateMod(totalStats.con));
     
+    let detailsMeta = `Stufe ${char.level} ${cls.name} | ${bg.name} (${race.name})`;
+    let sizeDetails = [];
+    if (char.gender) sizeDetails.push(char.gender);
+    if (char.height) {
+      const h = parseInt(char.height, 10);
+      let sc = '';
+      if (!isNaN(h) && h > 0) {
+        if (h < 120) sc = 'Klein';
+        else if (h <= 240) sc = 'Mittel';
+        else sc = 'Groß';
+        sizeDetails.push(`${char.height} cm (${sc})`);
+      }
+    }
+    if (sizeDetails.length > 0) {
+      detailsMeta += ` | ${sizeDetails.join(', ')}`;
+    }
+
     const card = document.createElement('div');
     card.className = 'char-card';
     card.innerHTML = `
       <div class="char-card-header">
         <div class="char-card-name">${char.name}</div>
-        <div class="char-card-meta">Stufe ${char.level} ${cls.name} | ${bg.name} (${race.name})</div>
+        <div class="char-card-meta">${detailsMeta}</div>
       </div>
       <div class="char-card-stats">
         <div class="char-card-stat">
@@ -309,14 +358,28 @@ function loadCharacterIntoCreator(charId) {
   if (!char) return;
 
   state.character = JSON.parse(JSON.stringify(char));
+  if (state.character.platinum === undefined) state.character.platinum = 0;
+  if (state.character.gold === undefined) state.character.gold = 0;
+  if (state.character.electrum === undefined) state.character.electrum = 0;
+  if (state.character.silver === undefined) state.character.silver = 0;
+  if (state.character.copper === undefined) state.character.copper = 0;
 
   // Populate UI
   dom.charName.value = state.character.name || '';
   dom.charLevel.value = state.character.level || 1;
+  if (dom.creatorCharLevel) dom.creatorCharLevel.value = state.character.level || 1;
+  if (dom.coinPlatinum) dom.coinPlatinum.value = state.character.platinum;
+  if (dom.coinGold) dom.coinGold.value = state.character.gold;
+  if (dom.coinElectrum) dom.coinElectrum.value = state.character.electrum;
+  if (dom.coinSilver) dom.coinSilver.value = state.character.silver;
+  if (dom.coinCopper) dom.coinCopper.value = state.character.copper;
   dom.charAlignment.value = state.character.alignment || '';
   dom.charBackground.value = state.character.background || '';
   dom.charAppearance.value = state.character.appearance || '';
   dom.charBackstory.value = state.character.backstory || '';
+  if (dom.charGender) dom.charGender.value = state.character.gender || '';
+  if (dom.charHeight) dom.charHeight.value = state.character.height || '';
+  updateHeightSizeCategory();
 
   syncStatsInputsFromState();
 
@@ -328,21 +391,27 @@ function loadCharacterIntoCreator(charId) {
 
 // --- WIZARD FLOW MANAGEMENT ---
 function initWizardStepNavigation() {
-  dom.wizardPrev.addEventListener('click', () => {
+  const handlePrev = () => {
     if (state.wizardStep > 1) {
       state.wizardStep--;
       updateWizardProgress();
     }
-  });
+  };
 
-  dom.wizardNext.addEventListener('click', () => {
+  const handleNext = () => {
     if (validateCurrentStep()) {
       if (state.wizardStep < 6) {
         state.wizardStep++;
         updateWizardProgress();
       }
     }
-  });
+  };
+
+  dom.wizardPrev.addEventListener('click', handlePrev);
+  if (dom.arrowPrev) dom.arrowPrev.addEventListener('click', handlePrev);
+
+  dom.wizardNext.addEventListener('click', handleNext);
+  if (dom.arrowNext) dom.arrowNext.addEventListener('click', handleNext);
 
   dom.stepIndicators.forEach(indicator => {
     indicator.addEventListener('click', () => {
@@ -368,6 +437,47 @@ function initWizardStepNavigation() {
       }
     });
   });
+
+  if (dom.creatorCharLevel) {
+    dom.creatorCharLevel.addEventListener('change', (e) => {
+      const lvl = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
+      state.character.level = lvl;
+      if (dom.charLevel) dom.charLevel.value = lvl;
+      updateLivePreview();
+    });
+  }
+
+  if (dom.charLevel) {
+    dom.charLevel.addEventListener('input', (e) => {
+      const lvl = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
+      state.character.level = lvl;
+      if (dom.creatorCharLevel) dom.creatorCharLevel.value = lvl;
+      updateLivePreview();
+    });
+    dom.charLevel.addEventListener('change', (e) => {
+      const lvl = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
+      state.character.level = lvl;
+      if (dom.creatorCharLevel) dom.creatorCharLevel.value = lvl;
+      updateLivePreview();
+    });
+  }
+
+  if (dom.charGender) {
+    dom.charGender.addEventListener('change', (e) => {
+      state.character.gender = e.target.value;
+      updateLivePreview();
+    });
+  }
+
+  if (dom.charHeight) {
+    const handleHeight = (e) => {
+      state.character.height = e.target.value;
+      updateHeightSizeCategory();
+      updateLivePreview();
+    };
+    dom.charHeight.addEventListener('input', handleHeight);
+    dom.charHeight.addEventListener('change', handleHeight);
+  }
 }
 
 function updateWizardProgress() {
@@ -386,7 +496,10 @@ function updateWizardProgress() {
   });
 
   dom.wizardPrev.disabled = (state.wizardStep === 1);
+  if (dom.arrowPrev) dom.arrowPrev.disabled = (state.wizardStep === 1);
+
   dom.wizardNext.style.display = (state.wizardStep === 6) ? 'none' : 'inline-flex';
+  if (dom.arrowNext) dom.arrowNext.style.display = (state.wizardStep === 6) ? 'none' : 'flex';
 
   // 6-step transition logic
   if (state.wizardStep === 4) {
@@ -482,6 +595,8 @@ function validateCurrentStep() {
       state.character.background = dom.charBackground.value;
       state.character.appearance = dom.charAppearance.value;
       state.character.backstory = dom.charBackstory.value;
+      state.character.gender = dom.charGender.value;
+      state.character.height = dom.charHeight.value;
       return true;
     default:
       return true;
@@ -505,7 +620,7 @@ function renderClassCards() {
 
     card.innerHTML = `
       <h4>${cls.name}</h4>
-      <div class="selection-card-bonuses">Hit Die: d${cls.hitDie} ${spellText}</div>
+      <div class="selection-card-bonuses">Trefferwürfel: W${cls.hitDie} ${spellText}</div>
       <div class="selection-card-details">
         <p>Rettungswürfe: ${saves}</p>
         <p>Rüstungen: ${cls.armorProficiencies.join(', ')}</p>
@@ -532,7 +647,7 @@ function renderBackgroundCards() {
   const container = document.getElementById('background-cards-container');
   if (!container) return;
 
-  const bgs = db.getBackgrounds();
+  const bgs = db.getBackgrounds().sort((a, b) => a.name.localeCompare(b.name, 'de'));
   container.innerHTML = '';
 
   bgs.forEach(bg => {
@@ -638,13 +753,16 @@ function initStatsStep() {
     select.addEventListener('change', (e) => {
       const ability = select.closest('.ability-row').getAttribute('data-ability');
       const val = parseInt(e.target.value) || 0;
-      state.selectedArrayValues[ability] = val;
-      state.character.baseStats[ability] = val;
-
-      enforceArrayExclusivity(ability, val, select);
       
-      updateStatRowTotals();
-      updateLivePreview();
+      if (state.statMethod === 'standard') {
+        assignStandardArrayValue(ability, val);
+      } else {
+        state.selectedArrayValues[ability] = val;
+        state.character.baseStats[ability] = val;
+        enforceArrayExclusivity(ability, val, select);
+        updateStatRowTotals();
+        updateLivePreview();
+      }
     });
   });
 
@@ -659,6 +777,8 @@ function initStatsStep() {
     syncStatsInputsFromState();
     updateLivePreview();
   });
+
+  initDragAndDrop();
 }
 
 function changeStatMethod(method) {
@@ -797,8 +917,136 @@ function enforceArrayExclusivity(ability, value, activeSelect) {
   });
 }
 
+function renderStandardArraySelects() {
+  if (state.statMethod !== 'standard') return;
+
+  const standardValues = [15, 14, 13, 12, 10, 8];
+  const baseStats = state.character.baseStats;
+  const abilities = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+
+  abilities.forEach(ability => {
+    const select = document.getElementById(`select-array-${ability}`);
+    if (!select) return;
+
+    const currentVal = baseStats[ability] || 0;
+
+    // Get values used by other abilities
+    const usedByOthers = abilities
+      .filter(a => a !== ability)
+      .map(a => baseStats[a])
+      .filter(val => val !== 0);
+
+    // Rebuild options
+    let html = '<option value="">- Wählen -</option>';
+    standardValues.forEach(v => {
+      if (!usedByOthers.includes(v)) {
+        const selected = v === currentVal ? 'selected' : '';
+        html += `<option value="${v}" ${selected}>${v}</option>`;
+      }
+    });
+    select.innerHTML = html;
+  });
+
+  // Update pool items styling
+  const poolItems = document.querySelectorAll('#array-pool .pool-item');
+  poolItems.forEach(item => {
+    const val = parseInt(item.getAttribute('data-val'));
+    const isUsed = abilities.some(a => baseStats[a] === val);
+    item.classList.toggle('used', isUsed);
+  });
+}
+
+function initDragAndDrop() {
+  const poolItems = document.querySelectorAll('#array-pool .pool-item');
+  const abilityRows = document.querySelectorAll('.ability-row');
+
+  poolItems.forEach(item => {
+    item.addEventListener('dragstart', (e) => {
+      if (state.statMethod !== 'standard') return;
+      item.classList.add('dragging');
+      e.dataTransfer.setData('text/plain', item.getAttribute('data-val'));
+      e.dataTransfer.effectAllowed = 'move';
+    });
+
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+    });
+
+    item.addEventListener('click', () => {
+      if (state.statMethod !== 'standard') return;
+      const wasActive = item.classList.contains('active-select');
+      poolItems.forEach(i => i.classList.remove('active-select'));
+      if (!wasActive) {
+        item.classList.add('active-select');
+      }
+    });
+  });
+
+  abilityRows.forEach(row => {
+    row.addEventListener('dragover', (e) => {
+      if (state.statMethod !== 'standard') return;
+      e.preventDefault();
+      row.classList.add('drag-over');
+    });
+
+    row.addEventListener('dragleave', () => {
+      row.classList.remove('drag-over');
+    });
+
+    row.addEventListener('drop', (e) => {
+      if (state.statMethod !== 'standard') return;
+      e.preventDefault();
+      row.classList.remove('drag-over');
+
+      const val = parseInt(e.dataTransfer.getData('text/plain'));
+      if (isNaN(val)) return;
+
+      const ability = row.getAttribute('data-ability');
+      assignStandardArrayValue(ability, val);
+    });
+
+    row.addEventListener('click', () => {
+      if (state.statMethod !== 'standard') return;
+      const activePoolItem = document.querySelector('#array-pool .pool-item.active-select');
+      if (activePoolItem) {
+        const val = parseInt(activePoolItem.getAttribute('data-val'));
+        const ability = row.getAttribute('data-ability');
+        assignStandardArrayValue(ability, val);
+        activePoolItem.classList.remove('active-select');
+      }
+    });
+  });
+}
+
+function assignStandardArrayValue(ability, val) {
+  const abilities = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+  
+  if (val !== 0) {
+    // Exclusivity: Clear this value if assigned elsewhere
+    abilities.forEach(a => {
+      if (state.character.baseStats[a] === val) {
+        state.character.baseStats[a] = 0;
+        state.selectedArrayValues[a] = '';
+      }
+    });
+  }
+
+  // Assign
+  state.character.baseStats[ability] = val;
+  state.selectedArrayValues[ability] = val ? val.toString() : '';
+
+  // Update UI components
+  renderStandardArraySelects();
+  updateStatRowTotals();
+  updateLivePreview();
+}
+
 function syncStatsInputsFromState() {
   const choice = state.character.backgroundBonusChoice;
+
+  if (state.statMethod === 'standard') {
+    renderStandardArraySelects();
+  }
 
   Object.keys(state.character.baseStats).forEach(ability => {
     const baseVal = state.character.baseStats[ability];
@@ -1033,6 +1281,37 @@ function initEquipmentStep() {
       renderEquipmentCatalog();
     });
   });
+
+  if (dom.coinPlatinum) {
+    dom.coinPlatinum.addEventListener('input', () => {
+      state.character.platinum = Math.max(0, parseInt(dom.coinPlatinum.value) || 0);
+      updateLivePreview();
+    });
+  }
+  if (dom.coinGold) {
+    dom.coinGold.addEventListener('input', () => {
+      state.character.gold = Math.max(0, parseInt(dom.coinGold.value) || 0);
+      updateLivePreview();
+    });
+  }
+  if (dom.coinElectrum) {
+    dom.coinElectrum.addEventListener('input', () => {
+      state.character.electrum = Math.max(0, parseInt(dom.coinElectrum.value) || 0);
+      updateLivePreview();
+    });
+  }
+  if (dom.coinSilver) {
+    dom.coinSilver.addEventListener('input', () => {
+      state.character.silver = Math.max(0, parseInt(dom.coinSilver.value) || 0);
+      updateLivePreview();
+    });
+  }
+  if (dom.coinCopper) {
+    dom.coinCopper.addEventListener('input', () => {
+      state.character.copper = Math.max(0, parseInt(dom.coinCopper.value) || 0);
+      updateLivePreview();
+    });
+  }
 }
 
 function renderEquipmentCatalog() {
@@ -1106,6 +1385,12 @@ function removeItemFromInventory(itemId) {
 function renderInventory() {
   const container = dom.eqInventoryList;
   if (!container) return;
+
+  if (dom.coinPlatinum) dom.coinPlatinum.value = state.character.platinum || 0;
+  if (dom.coinGold) dom.coinGold.value = state.character.gold || 0;
+  if (dom.coinElectrum) dom.coinElectrum.value = state.character.electrum || 0;
+  if (dom.coinSilver) dom.coinSilver.value = state.character.silver || 0;
+  if (dom.coinCopper) dom.coinCopper.value = state.character.copper || 0;
 
   container.innerHTML = '';
 
@@ -1253,8 +1538,33 @@ function updateLivePreview() {
 
   // Inventory
   dom.prevItemsList.innerHTML = '';
+  
+  const platinum = state.character.platinum || 0;
+  const gold = state.character.gold || 0;
+  const electrum = state.character.electrum || 0;
+  const silver = state.character.silver || 0;
+  const copper = state.character.copper || 0;
+  if (platinum > 0 || gold > 0 || electrum > 0 || silver > 0 || copper > 0) {
+    const li = document.createElement('li');
+    li.style.borderBottom = '1px solid var(--color-border)';
+    li.style.paddingBottom = '5px';
+    li.style.marginBottom = '5px';
+    
+    let coinsText = [];
+    if (platinum > 0) coinsText.push(`<strong>${platinum} PP</strong>`);
+    if (gold > 0) coinsText.push(`<strong>${gold} GP</strong>`);
+    if (electrum > 0) coinsText.push(`<strong>${electrum} EM</strong>`);
+    if (silver > 0) coinsText.push(`<strong>${silver} SP</strong>`);
+    if (copper > 0) coinsText.push(`<strong>${copper} CP</strong>`);
+    
+    li.innerHTML = `<i class="fa-solid fa-coins" style="color:var(--color-accent); margin-right:5px;"></i> ${coinsText.join(' | ')}`;
+    dom.prevItemsList.appendChild(li);
+  }
+
   if (state.character.inventory.length === 0) {
-    dom.prevItemsList.innerHTML = '<li class="empty-list-text">Leeres Inventar</li>';
+    if (platinum === 0 && gold === 0 && electrum === 0 && silver === 0 && copper === 0) {
+      dom.prevItemsList.innerHTML = '<li class="empty-list-text">Leeres Inventar</li>';
+    }
   } else {
     state.character.inventory.forEach(item => {
       const li = document.createElement('li');
@@ -1292,6 +1602,22 @@ function getModSign(mod) {
 
 function calculateProficiency(level) {
   return Math.floor((level - 1) / 4) + 2;
+}
+
+function updateHeightSizeCategory() {
+  if (!dom.charHeight || !dom.charSizeCategory) return;
+  const heightVal = parseInt(dom.charHeight.value, 10);
+  if (isNaN(heightVal) || heightVal <= 0) {
+    dom.charSizeCategory.innerText = '-';
+    return;
+  }
+  if (heightVal < 120) {
+    dom.charSizeCategory.innerText = 'Klein';
+  } else if (heightVal <= 240) {
+    dom.charSizeCategory.innerText = 'Mittel';
+  } else {
+    dom.charSizeCategory.innerText = 'Groß';
+  }
 }
 
 function calculateHP(classObj, conVal, level, backgroundObj) {
@@ -1365,6 +1691,8 @@ function saveCharacterToVault() {
   state.character.background = dom.charBackground.value;
   state.character.appearance = dom.charAppearance.value;
   state.character.backstory = dom.charBackstory.value;
+  state.character.gender = dom.charGender.value;
+  state.character.height = dom.charHeight.value;
 
   db.saveCharacter(state.character);
   alert(`Charakter "${state.character.name}" erfolgreich im Tresor gespeichert!`);
@@ -1384,6 +1712,26 @@ function prepareAndPrintPdf() {
   const skills = db.getSkills();
   const profBonus = calculateProficiency(char.level);
   const dexMod = calculateMod(totalStats.dex);
+
+  let appearanceDetails = '';
+  if (char.gender) {
+    appearanceDetails += `Geschlecht: ${char.gender}\n`;
+  }
+  if (char.height) {
+    const h = parseInt(char.height, 10);
+    let sc = '-';
+    if (!isNaN(h) && h > 0) {
+      if (h < 120) sc = 'Klein';
+      else if (h <= 240) sc = 'Mittel';
+      else sc = 'Groß';
+    }
+    appearanceDetails += `Größe: ${char.height} cm (${sc})\n`;
+  }
+  if (char.appearance) {
+    appearanceDetails += char.appearance;
+  } else if (!char.gender && !char.height) {
+    appearanceDetails = 'Keine Beschreibung vorhanden.';
+  }
 
   // Generate skills list
   let skillsHtml = '';
@@ -1571,6 +1919,9 @@ function prepareAndPrintPdf() {
 
         <div class="print-box-section">
           <h3>Ausrüstung & Inventar</h3>
+          <div style="font-size:8pt; padding: 4px 6px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px; font-weight: bold; text-align: center;">
+            Vermögen: ${char.platinum || 0} PP | ${char.gold || 0} GP | ${char.electrum || 0} EM | ${char.silver || 0} SP | ${char.copper || 0} CP
+          </div>
           <ul class="print-bullet-list">
             ${equipmentHtml}
           </ul>
@@ -1585,7 +1936,7 @@ function prepareAndPrintPdf() {
     <div class="print-grid" style="grid-template-columns: 1fr 1.5fr; gap:15px; border-top:1px solid black; padding-top:15px;">
       <div class="print-full-width-box">
         <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Aussehen & Details</strong>
-        <p style="white-space: pre-wrap; font-style: italic;">${char.appearance || 'Keine Beschreibung vorhanden.'}</p>
+        <p style="white-space: pre-wrap; font-style: italic;">${appearanceDetails}</p>
       </div>
       <div class="print-full-width-box">
         <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Hintergrundgeschichte</strong>
