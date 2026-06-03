@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="D&D 5e (2024) Character Creator - Erstelle und verwalte deine Dungeons & Dragons Charaktere nach den neuesten Regeln. Exportiere als JSON oder drucke sie als PDF.">
+  <title>D&D Charakter-Schmiede & Tresor (2024)</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Background overlay decorative elements -->
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-logo">
+      <i class="fa-solid fa-dice-d20 logo-icon"></i>
+      <h1>Charakter-Schmiede <span class="rule-badge">2024</span></h1>
+    </div>
+    <nav class="main-nav">
+      <button class="nav-btn active" id="nav-btn-library" data-target="tab-library">
+        <i class="fa-solid fa-folder-open"></i> Bibliothek
+      </button>
+      <button class="nav-btn" id="nav-btn-creator" data-target="tab-creator">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Creator
+      </button>
+      <button class="nav-btn" id="nav-btn-editor" data-target="tab-editor">
+        <i class="fa-solid fa-database"></i> Datenbank
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-content">
+
+    <!-- ================= TAB: BIBLIOTHEK ================= -->
+    <section class="tab-pane active" id="tab-library">
+      <div class="pane-header">
+        <div>
+          <h2>Deine Charakter-Bibliothek</h2>
+          <p class="subtitle">Verwalte deine Helden oder erstelle einen neuen nach den 2024-Regeln</p>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-primary" id="btn-new-character-trigger">
+            <i class="fa-solid fa-plus"></i> Neuer Charakter
+          </button>
+          <label class="btn btn-secondary" for="import-json-file">
+            <i class="fa-solid fa-file-import"></i> JSON Importieren
+          </label>
+          <input type="file" id="import-json-file" accept=".json" style="display: none;">
+        </div>
+      </div>
+
+      <div class="library-grid" id="library-grid">
+        <div class="no-chars-placeholder">
+          <i class="fa-solid fa-scroll placeholder-icon"></i>
+          <p>Noch keine Charaktere geschmiedet. Klicke auf "Neuer Charakter", um zu beginnen!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB: CREATOR ================= -->
+    <section class="tab-pane" id="tab-creator">
+      <div class="creator-container">
+        
+        <!-- Main Form & Wizard -->
+        <div class="creator-workspace">
+          <!-- Stepper Headings (6 Steps) -->
+          <div class="stepper">
+            <div class="step-indicator active" data-step="1">
+              <span class="step-num">1</span>
+              <span class="step-label">Klasse</span>
+            </div>
+            <div class="step-indicator" data-step="2">
+              <span class="step-num">2</span>
+              <span class="step-label">Hintergrund</span>
+            </div>
+            <div class="step-indicator" data-step="3">
+              <span class="step-num">3</span>
+              <span class="step-label">Volk</span>
+            </div>
+            <div class="step-indicator" data-step="4">
+              <span class="step-num">4</span>
+              <span class="step-label">Fähigkeiten</span>
+            </div>
+            <div class="step-indicator" data-step="5">
+              <span class="step-num">5</span>
+              <span class="step-label">Ausrüstung</span>
+            </div>
+            <div class="step-indicator" data-step="6">
+              <span class="step-num">6</span>
+              <span class="step-label">Abschluss</span>
+            </div>
+          </div>
+
+          <!-- Wizard Steps Container -->
+          <div class="steps-content">
+
+            <!-- STEP 1: CLASS SELECT -->
+            <div class="step-panel active" id="step-1">
+              <h3>Wähle deine Klasse</h3>
+              <p class="step-desc">Deine Klasse bestimmt deinen Kampfstil, deine Rettungswürfe und deine Fähigkeiten auf Stufe 1.</p>
+              <div class="cards-grid" id="class-cards-container">
+                <!-- Dynamically generated class cards -->
+              </div>
+            </div>
+
+            <!-- STEP 2: BACKGROUND SELECT -->
+            <div class="step-panel" id="step-2">
+              <h3>Wähle deinen Hintergrund</h3>
+              <p class="step-desc">Dein Hintergrund bestimmt deine soziale Herkunft. Er gewährt dir ein kostenloses Start-Talent (Feat), 2 feste Fertigkeiten sowie den Attributsboni-Pool für Schritt 4.</p>
+              <div class="cards-grid" id="background-cards-container">
+                <!-- Dynamically generated background cards -->
+              </div>
+            </div>
+
+            <!-- STEP 3: RACE SELECT -->
+            <div class="step-panel" id="step-3">
+              <h3>Wähle das Volk deines Charakters</h3>
+              <p class="step-desc">Dein Volk definiert deine grundlegenden körperlichen Merkmale wie Geschwindigkeit, Dunkelsicht und besondere Volks-Talente.</p>
+              <div class="cards-grid" id="race-cards-container">
+                <!-- Dynamically generated race cards -->
+              </div>
+            </div>
+
+            <!-- STEP 4: ZAUBER & FÄHIGKEITEN (Combined: Stats, Skills, and Spells) -->
+            <div class="step-panel" id="step-4">
+              <h3>Zauber & Fähigkeiten bestimmen</h3>
+              <p class="step-desc">Verteile deine Attributswerte, wähle deine Fertigkeiten und lerne deine Zauber (falls Zauberwirker).</p>
+              
+              <!-- 4.1 ATTRIBUTES SECTION -->
+              <div class="creation-subsection">
+                <h4 class="section-subtitle"><i class="fa-solid fa-gauge-high"></i> 1. Attributswerte (Stats)</h4>
+                
+                <div class="stat-method-selector">
+                  <button type="button" class="btn btn-toggle active" id="method-standard" data-method="standard">Standard-Array</button>
+                  <button type="button" class="btn btn-toggle" id="method-pointbuy" data-method="pointbuy">Kauflimit (Point Buy)</button>
+                  <button type="button" class="btn btn-toggle" id="method-roll" data-method="roll">Würfeln (4d6)</button>
+                </div>
+
+                <!-- Content for standard array -->
+                <div class="stat-method-content active" id="panel-standard">
+                  <p class="info-text">Verteile die Standard-Werte (15, 14, 13, 12, 10, 8) auf deine Attribute.</p>
+                  <div class="standard-array-pool" id="array-pool">
+                    <span class="pool-item" draggable="true" data-val="15">15</span>
+                    <span class="pool-item" draggable="true" data-val="14">14</span>
+                    <span class="pool-item" draggable="true" data-val="13">13</span>
+                    <span class="pool-item" draggable="true" data-val="12">12</span>
+                    <span class="pool-item" draggable="true" data-val="10">10</span>
+                    <span class="pool-item" draggable="true" data-val="8">8</span>
+                  </div>
+                </div>
+
+                <!-- Content for point buy -->
+                <div class="stat-method-content" id="panel-pointbuy">
+                  <p class="info-text">Verteile 27 Punkte. Alle Attribute starten bei 8. Max. Wert ist 15. Übrige Punkte: <strong id="pointbuy-remaining">27</strong></p>
+                </div>
+
+                <!-- Content for rolls -->
+                <div class="stat-method-content" id="panel-roll">
+                  <p class="info-text">Würfle sechsmal 4d6 (die niedrigste Zahl wird ignoriert) und weise die Ergebnisse zu.</p>
+                  <div class="roll-actions">
+                    <button type="button" class="btn btn-secondary" id="btn-roll-dice"><i class="fa-solid fa-dice"></i> Würfeln</button>
+                    <div class="roll-results" id="roll-results-display">
+                      <!-- Results container -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Background Boni Distribution -->
+                <div class="bg-bonus-selector-box">
+                  <h4>Hintergrund-Boni verteilen (+2 und +1)</h4>
+                  <p class="info-text" id="bg-bonus-eligible-text">Wähle zuerst einen Hintergrund im vorherigen Schritt.</p>
+                  <div class="bg-bonus-dropdowns-row">
+                    <div class="form-group">
+                      <label for="select-bg-bonus-plus2">+2 Bonus auf:</label>
+                      <select id="select-bg-bonus-plus2">
+                        <option value="">- Wählen -</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="select-bg-bonus-plus1">+1 Bonus auf:</label>
+                      <select id="select-bg-bonus-plus1">
+                        <option value="">- Wählen -</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Attributes Assignment Form -->
+                <div class="ability-scores-form">
+                  <div class="ability-headers">
+                    <span>Attribut</span>
+                    <span>Basis</span>
+                    <span>Hintergrund-Bonus</span>
+                    <span>Gesamt</span>
+                    <span>Modifikator</span>
+                  </div>
+                  
+                  <!-- STRENGTH -->
+                  <div class="ability-row" data-ability="str">
+                    <label><i class="fa-solid fa-dumbbell"></i> Stärke (STR)</label>
+                    <div class="base-input-cell">
+                      <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-str" value="10">
+                      <select class="array-select-fallback" id="select-array-str">
+                        <option value="">- Wählen -</option>
+                        <option value="15">15</option>
+                        <option value="14">14</option>
+                        <option value="13">13</option>
+                        <option value="12">12</option>
+                        <option value="10">10</option>
+                        <option value="8">8</option>
+                      </select>
+                      <div class="pointbuy-controls">
+                        <button class="pb-btn pb-minus" data-ability="str">-</button>
+                        <button class="pb-btn pb-plus" data-ability="str">+</button>
+                      </div>
+                    </div>
+                    <span class="racial-bonus" id="stat-racial-str">+0</span>
+                    <strong class="total-stat" id="stat-total-str">10</strong>
+                    <span class="modifier-badge" id="stat-mod-str">+0</span>
+                  </div>
+
+                  <!-- DEXTERITY -->
+                  <div class="ability-row" data-ability="dex">
+                    <label><i class="fa-solid fa-person-running"></i> Geschicklichkeit (DEX)</label>
+                    <div class="base-input-cell">
+                      <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-dex" value="10">
+                      <select class="array-select-fallback" id="select-array-dex">
+                        <option value="">- Wählen -</option>
+                        <option value="15">15</option>
+                        <option value="14">14</option>
+                        <option value="13">13</option>
+                        <option value="12">12</option>
+                        <option value="10">10</option>
+                        <option value="8">8</option>
+                      </select>
+                      <div class="pointbuy-controls">
+                        <button class="pb-btn pb-minus" data-ability="dex">-</button>
+                        <button class="pb-btn pb-plus" data-ability="dex">+</button>
+                      </div>
+                    </div>
+                    <span class="racial-bonus" id="stat-racial-dex">+0</span>
+                    <strong class="total-stat" id="stat-total-dex">10</strong>
+                    <span class="modifier-badge" id="stat-mod-dex">+0</span>
+                  </div>
+
+                  <!-- CONSTITUTION -->
+                  <div class="ability-row" data-ability="con">
+                    <label><i class="fa-solid fa-heart"></i> Konstitution (CON)</label>
+                    <div class="base-input-cell">
+                      <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-con" value="10">
+                      <select class="array-select-fallback" id="select-array-con">
+                        <option value="">- Wählen -</option>
+                        <option value="15">15</option>
+                        <option value="14">14</option>
+                        <option value="13">13</option>
+                        <option value="12">12</option>
+                        <option value="10">10</option>
+                        <option value="8">8</option>
+                      </select>
+                      <div class="pointbuy-controls">
+                        <button class="pb-btn pb-minus" data-ability="con">-</button>
+                        <button class="pb-btn pb-plus" data-ability="con">+</button>
+                      </div>
+                    </div>
+                    <span class="racial-bonus" id="stat-racial-con">+0</span>
+                    <strong class="total-stat" id="stat-total-con">10</strong>
+                    <span class="modifier-badge" id="stat-mod-con">+0</span>
+                  </div>
+
+                  <!-- INTELLIGENCE -->
+                  <div class="ability-row" data-ability="int">
+                    <label><i class="fa-solid fa-brain"></i> Intelligenz (INT)</label>
+                    <div class="base-input-cell">
+                      <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-int" value="10">
+                      <select class="array-select-fallback" id="select-array-int">
+                        <option value="">- Wählen -</option>
+                        <option value="15">15</option>
+                        <option value="14">14</option>
+                        <option value="13">13</option>
+                        <option value="12">12</option>
+                        <option value="10">10</option>
+                        <option value="8">8</option>
+                      </select>
+                      <div class="pointbuy-controls">
+                        <button class="pb-btn pb-minus" data-ability="int">-</button>
+                        <button class="pb-btn pb-plus" data-ability="int">+</button>
+                      </div>
+                    </div>
+                    <span class="racial-bonus" id="stat-racial-int">+0</span>
+                    <strong class="total-stat" id="stat-total-int">10</strong>
+                    <span class="modifier-badge" id="stat-mod-int">+0</span>
+                  </div>
+
+                  <!-- WISDOM -->
+                  <div class="ability-row" data-ability="wis">
+                    <label><i class="fa-solid fa-eye"></i> Weisheit (WIS)</label>
+                    <div class="base-input-cell">
+                      <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-wis" value="10">
+                      <select class="array-select-fallback" id="select-array-wis">
+                        <option value="">- Wählen -</option>
+                        <option value="15">15</option>
+                        <option value="14">14</option>
+                        <option value="13">13</option>
+                        <option value="12">12</option>
+                        <option value="10">10</option>
+                        <option value="8">8</option>
+                      </select>
+                      <div class="pointbuy-controls">
+                        <button class="pb-btn pb-minus" data-ability="wis">-</button>
+                        <button class="pb-btn pb-plus" data-ability="wis">+</button>
+                      </div>
+                    </div>
+                    <span class="racial-bonus" id="stat-racial-wis">+0</span>
+                    <strong class="total-stat" id="stat-total-wis">10</strong>
+                    <span class="modifier-badge" id="stat-mod-wis">+0</span>
+                  </div>
+
+                  <!-- CHARISMA -->
+                  <div class="ability-row" data-ability="cha">
+                    <label><i class="fa-solid fa-comments"></i> Charisma (CHA)</label>
+                    <div class="base-input-cell">
+                      <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-cha" value="10">
+                      <select class="array-select-fallback" id="select-array-cha">
+                        <option value="">- Wählen -</option>
+                        <option value="15">15</option>
+                        <option value="14">14</option>
+                        <option value="13">13</option>
+                        <option value="12">12</option>
+                        <option value="10">10</option>
+                        <option value="8">8</option>
+                      </select>
+                      <div class="pointbuy-controls">
+                        <button class="pb-btn pb-minus" data-ability="cha">-</button>
+                        <button class="pb-btn pb-plus" data-ability="cha">+</button>
+                      </div>
+                    </div>
+                    <span class="racial-bonus" id="stat-racial-cha">+0</span>
+                    <strong class="total-stat" id="stat-total-cha">10</strong>
+                    <span class="modifier-badge" id="stat-mod-cha">+0</span>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- 4.2 SKILLS SECTION -->
+              <div class="creation-subsection" style="margin-top: 30px; border-top: 1px solid var(--color-border); padding-top: 20px;">
+                <h4 class="section-subtitle"><i class="fa-solid fa-list-check"></i> 2. Fertigkeiten (Skills)</h4>
+                <p class="info-text">Wähle weitere Klassenfertigkeiten. (Gesperrte Einträge werden von deinem Hintergrund bereitgestellt). <br>
+                Auswählbare Klassenfertigkeiten: <strong id="skill-choices-remaining">0</strong></p>
+                <div class="skills-selector-grid" id="skills-checkboxes-container">
+                  <!-- Dynamically generated list of checkboxes -->
+                </div>
+              </div>
+
+              <!-- 4.3 SPELLS SECTION -->
+              <div id="spellcasting-section" style="display: none; margin-top: 30px; border-top: 1px solid var(--color-border); padding-top: 20px;">
+                <h4 class="section-subtitle" style="color: var(--color-accent);"><i class="fa-solid fa-wand-sparkles"></i> 3. Zaubersprüche erlernen</h4>
+                <p class="info-text">Wähle deine Zaubertricks (Level 0) und Zauber des 1. Grads aus der Zauberliste deiner Klasse.<br>
+                Zaubertricks (Cantrips): <strong id="cantrips-remaining">0</strong> verbleibend | Grad-1-Zauber: <strong id="spells-lvl1-remaining">0</strong> verbleibend</p>
+                
+                <div class="spells-selector-layout">
+                  <div class="spell-tier-box">
+                    <h5>Zaubertricks (Grad 0)</h5>
+                    <div class="spells-grid" id="cantrips-container">
+                      <!-- Dynamic cantrips -->
+                    </div>
+                  </div>
+                  <div class="spell-tier-box" style="margin-top: 20px;">
+                    <h5>Zaubersprüche (Grad 1)</h5>
+                    <div class="spells-grid" id="spells-lvl1-container">
+                      <!-- Dynamic level 1 spells -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 5: EQUIPMENT SELECT -->
+            <div class="step-panel" id="step-5">
+              <h3>Statte deinen Helden aus</h3>
+              <p class="step-desc">Wähle Ausrüstungsgegenstände aus der Datenbank aus, um sie deinem Inventar hinzuzufügen.</p>
+              
+              <div class="equipment-creator-layout">
+                <div class="eq-catalog-pane">
+                  <div class="search-box">
+                    <input type="text" id="eq-search-input" placeholder="Ausrüstung filtern...">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                  </div>
+                  <div class="eq-categories" id="eq-category-filters">
+                    <button class="btn btn-sm btn-toggle active" data-cat="all">Alle</button>
+                    <button class="btn btn-sm btn-toggle" data-cat="Waffe">Waffen</button>
+                    <button class="btn btn-sm btn-toggle" data-cat="Rüstung">Rüstungen</button>
+                    <button class="btn btn-sm btn-toggle" data-cat="Ausrüstung">Ausrüstung</button>
+                  </div>
+                  <div class="eq-items-list" id="eq-catalog-list">
+                    <!-- Dyn list of equipment in db -->
+                  </div>
+                </div>
+
+                <div class="eq-inventory-pane">
+                  <h4>Dein Rucksack / Tragelast</h4>
+                  <div class="inventory-list" id="eq-inventory-list">
+                    <!-- Dyn list of added items -->
+                    <div class="empty-inventory">Keine Ausrüstung ausgerüstet. Wähle Gegenstände links aus.</div>
+                  </div>
+                  <div class="inventory-summary">
+                    <span>Gesamtgewicht: <strong id="inv-total-weight">0</strong> lbs</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STEP 6: DETAILS & EXPORT -->
+            <div class="step-panel" id="step-6">
+              <h3>Details & Heldenschmiede abschließen!</h3>
+              <p class="step-desc">Gib deinem D&D Helden Persönlichkeit, Name und eine Geschichte. Speichere und drucke dein Heldenblatt.</p>
+              
+              <div class="details-form-grid" style="margin-bottom: 30px;">
+                <div class="form-group font-bold">
+                  <label for="char-name">Charaktername *</label>
+                  <input type="text" id="char-name" placeholder="z.B. Thorin Eichenschild" required>
+                </div>
+                
+                <div class="form-group">
+                  <label for="char-alignment">Gesinnung</label>
+                  <select id="char-alignment">
+                    <option value="">Wähle Gesinnung...</option>
+                    <option value="Rechtschaffen Gut">Rechtschaffen Gut</option>
+                    <option value="Neutral Gut">Neutral Gut</option>
+                    <option value="Chaos Gut">Chaos Gut</option>
+                    <option value="Rechtschaffen Neutral">Rechtschaffen Neutral</option>
+                    <option value="Echt Neutral">Echt Neutral</option>
+                    <option value="Chaos Neutral">Chaos Neutral</option>
+                    <option value="Rechtschaffen Böse">Rechtschaffen Böse</option>
+                    <option value="Neutral Böse">Neutral Böse</option>
+                    <option value="Chaos Böse">Chaos Böse</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="char-level">Stufe (Level)</label>
+                  <input type="number" id="char-level" min="1" max="20" value="1">
+                </div>
+
+                <div class="form-group">
+                  <label for="char-background">Sonstige Notizen (z.B. Gottheit)</label>
+                  <input type="text" id="char-background" placeholder="z.B. Bahamut, Moradin">
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="char-appearance">Aussehen (Hautfarbe, Augen, Größe, Alter...)</label>
+                  <textarea id="char-appearance" rows="3" placeholder="Haarfarbe: Silber, Größe: 1.85m, Hautfarbe: Blass, Alter: 120..."></textarea>
+                </div>
+
+                <div class="form-group full-width">
+                  <label for="char-backstory">Hintergrundgeschichte (Backstory)</label>
+                  <textarea id="char-backstory" rows="4" placeholder="Woher kommt dein Charakter? Was ist seine Motivation?"></textarea>
+                </div>
+              </div>
+
+              <div class="congratulations-card">
+                <i class="fa-solid fa-circle-check check-success-icon"></i>
+                <h4>Bereit fürs Abenteuer!</h4>
+                <p>Dein Charakter wurde generiert. Du kannst die Rohdaten als JSON herunterladen oder ein formatiertes PDF-Charakterblatt drucken.</p>
+                <div class="export-btn-group">
+                  <button class="btn btn-primary btn-lg" id="btn-export-pdf">
+                    <i class="fa-solid fa-file-pdf"></i> PDF herunterladen (Drucken)
+                  </button>
+                  <button class="btn btn-secondary btn-lg" id="btn-export-json">
+                    <i class="fa-solid fa-file-code"></i> JSON herunterladen
+                  </button>
+                  <button class="btn btn-accent btn-lg" id="btn-save-to-vault">
+                    <i class="fa-solid fa-floppy-disk"></i> Im Tresor speichern & Beenden
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Wizard Footer Navigation Buttons -->
+          <div class="wizard-footer">
+            <button class="btn btn-secondary" id="btn-wizard-prev" disabled>
+              <i class="fa-solid fa-arrow-left"></i> Zurück
+            </button>
+            <button class="btn btn-primary" id="btn-wizard-next">
+              Weiter <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Live Preview (Sidebar) -->
+        <aside class="live-preview-sidebar">
+          <div class="sidebar-header">
+            <h3>Live-Vorschau</h3>
+            <span class="preview-tag">Heldenblatt</span>
+          </div>
+          <div class="sidebar-sheet">
+            <div class="sheet-top-row">
+              <div>
+                <h4 id="prev-char-name">Unbenannter Held</h4>
+                <div class="sheet-desc-line">
+                  Stufe <span id="prev-char-level">1</span> <span id="prev-char-class">Klasse</span> (<span id="prev-char-race">Volk</span>)
+                </div>
+                <div style="font-size:0.75rem; color:var(--color-text-muted); margin-top:2px;">
+                  Hintergrund: <span id="prev-char-background">Keiner</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet-combat-stats">
+              <div class="combat-stat-box">
+                <div class="stat-lbl">AC</div>
+                <div class="stat-val" id="prev-ac">10</div>
+              </div>
+              <div class="combat-stat-box">
+                <div class="stat-lbl">Init</div>
+                <div class="stat-val" id="prev-init">+0</div>
+              </div>
+              <div class="combat-stat-box">
+                <div class="stat-lbl">HP Max</div>
+                <div class="stat-val" id="prev-hp">8</div>
+              </div>
+              <div class="combat-stat-box">
+                <div class="stat-lbl">Übungsb.</div>
+                <div class="stat-val" id="prev-prof">+2</div>
+              </div>
+            </div>
+
+            <!-- Stats Grid in Preview -->
+            <div class="sheet-stats-preview-grid">
+              <div class="stat-prev-box">
+                <span class="lbl">STR</span>
+                <strong class="val" id="prev-val-str">10</strong>
+                <span class="mod" id="prev-mod-str">+0</span>
+              </div>
+              <div class="stat-prev-box">
+                <span class="lbl">DEX</span>
+                <strong class="val" id="prev-val-dex">10</strong>
+                <span class="mod" id="prev-mod-dex">+0</span>
+              </div>
+              <div class="stat-prev-box">
+                <span class="lbl">CON</span>
+                <strong class="val" id="prev-val-con">10</strong>
+                <span class="mod" id="prev-mod-con">+0</span>
+              </div>
+              <div class="stat-prev-box">
+                <span class="lbl">INT</span>
+                <strong class="val" id="prev-val-int">10</strong>
+                <span class="mod" id="prev-mod-int">+0</span>
+              </div>
+              <div class="stat-prev-box">
+                <span class="lbl">WIS</span>
+                <strong class="val" id="prev-val-wis">10</strong>
+                <span class="mod" id="prev-mod-wis">+0</span>
+              </div>
+              <div class="stat-prev-box">
+                <span class="lbl">CHA</span>
+                <strong class="val" id="prev-val-cha">10</strong>
+                <span class="mod" id="prev-mod-cha">+0</span>
+              </div>
+            </div>
+
+            <!-- Skills List Preview -->
+            <div class="preview-section-title">Geübte Fertigkeiten</div>
+            <ul class="preview-list" id="prev-skills-list">
+              <li class="empty-list-text">Keine geübten Fertigkeiten</li>
+            </ul>
+
+            <!-- Spells List Preview -->
+            <div class="preview-section-title">Bekannte Zaubersprüche</div>
+            <ul class="preview-list" id="prev-spells-list">
+              <li class="empty-list-text">Keine Zaubersprüche</li>
+            </ul>
+
+            <!-- Features Preview -->
+            <div class="preview-section-title">Merkmale & Talente (Feats)</div>
+            <ul class="preview-list" id="prev-features-list">
+              <li class="empty-list-text">Keine besonderen Merkmale</li>
+            </ul>
+
+            <!-- Equipment Preview -->
+            <div class="preview-section-title">Inventar</div>
+            <ul class="preview-list" id="prev-items-list">
+              <li class="empty-list-text">Leeres Inventar</li>
+            </ul>
+          </div>
+        </aside>
+
+      </div>
+    </section>
+
+    <!-- ================= TAB: DATABASE MANAGEMENT ================= -->
+    <section class="tab-pane" id="tab-editor">
+      <div class="pane-header">
+        <div>
+          <h2>Datenbank verwalten (Hintergrund-Daten)</h2>
+          <p class="subtitle">Passe Völker, Klassen, Hintergründe, Zauber oder Gegenstände an</p>
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-secondary" id="btn-export-db">
+            <i class="fa-solid fa-file-export"></i> Datenbank exportieren
+          </button>
+          <label class="btn btn-secondary" for="import-db-file">
+            <i class="fa-solid fa-file-import"></i> Datenbank importieren
+          </label>
+          <input type="file" id="import-db-file" accept=".json" style="display: none;">
+          <button class="btn btn-danger-outline" id="btn-reset-db">
+            <i class="fa-solid fa-arrow-rotate-left"></i> Standard wiederherstellen
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-grid">
+        
+        <!-- Tab Sub-Navigation for database editor -->
+        <div class="editor-tabs-sidebar">
+          <button class="editor-tab-btn active" data-editor-target="edit-races">Völker verwalten</button>
+          <button class="editor-tab-btn" data-editor-target="edit-classes">Klassen verwalten</button>
+          <button class="editor-tab-btn" data-editor-target="edit-backgrounds">Hintergründe verwalten</button>
+          <button class="editor-tab-btn" data-editor-target="edit-spells">Zauber verwalten</button>
+          <button class="editor-tab-btn" data-editor-target="edit-items">Ausrüstung verwalten</button>
+        </div>
+
+        <div class="editor-workspace">
+          
+          <!-- SUB-TAB: EDIT RACES -->
+          <div class="editor-sub-pane active" id="edit-races">
+            <div class="editor-content-split">
+              <!-- Form to create/edit a race -->
+              <form class="editor-form" id="form-add-race">
+                <h3 id="form-race-title">Neues Volk anlegen</h3>
+                <input type="hidden" id="edit-race-id" value="">
+                
+                <div class="form-group">
+                  <label for="race-name-input">Volksname *</label>
+                  <input type="text" id="race-name-input" placeholder="z.B. Tiefling" required>
+                </div>
+                <div class="form-group">
+                  <label for="race-speed-input">Bewegungsrate (Speed in Fuß) *</label>
+                  <input type="number" id="race-speed-input" value="30" required>
+                </div>
+                
+                <div class="form-group">
+                  <label for="race-languages-input">Sprachen (Komma-separiert)</label>
+                  <input type="text" id="race-languages-input" placeholder="z.B. Gemeinsprache, Infernalisch">
+                </div>
+
+                <div class="form-group">
+                  <label for="race-trait-name">Volksmerkmal Name</label>
+                  <input type="text" id="race-trait-name" placeholder="z.B. Feuerresistenz">
+                </div>
+                <div class="form-group">
+                  <label for="race-trait-desc">Volksmerkmal Beschreibung</label>
+                  <textarea id="race-trait-desc" rows="2" placeholder="z.B. Du nimmst nur halben Feuerschaden."></textarea>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-race">Volk hinzufügen</button>
+                  <button type="button" class="btn btn-secondary btn-cancel-edit" id="btn-cancel-race" style="display:none;">Abbrechen</button>
+                </div>
+              </form>
+
+              <!-- List of races -->
+              <div class="editor-list-pane">
+                <h3>Registrierte Völker</h3>
+                <div class="custom-items-list" id="editor-races-list">
+                  <!-- Races loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: EDIT CLASSES -->
+          <div class="editor-sub-pane" id="edit-classes">
+            <div class="editor-content-split">
+              <!-- Form to create/edit a class -->
+              <form class="editor-form" id="form-add-class">
+                <h3 id="form-class-title">Neue Klasse anlegen</h3>
+                <input type="hidden" id="edit-class-id" value="">
+                
+                <div class="form-group">
+                  <label for="class-name-input">Klassenname *</label>
+                  <input type="text" id="class-name-input" placeholder="z.B. Paladin" required>
+                </div>
+                <div class="form-group">
+                  <label for="class-hitdie-input">Trefferwürfel (Hit Die) *</label>
+                  <select id="class-hitdie-input">
+                    <option value="6">d6 (z.B. Magier)</option>
+                    <option value="8">d8 (z.B. Schurke, Kleriker)</option>
+                    <option value="10" selected>d10 (z.B. Kämpfer, Paladin)</option>
+                    <option value="12">d12 (z.B. Barbar)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>Rettungswurf-Übung (2 wählen)</label>
+                  <div class="checkbox-row">
+                    <label><input type="checkbox" name="class-save" value="str"> STR</label>
+                    <label><input type="checkbox" name="class-save" value="dex"> DEX</label>
+                    <label><input type="checkbox" name="class-save" value="con"> CON</label>
+                    <label><input type="checkbox" name="class-save" value="int"> INT</label>
+                    <label><input type="checkbox" name="class-save" value="wis"> WIS</label>
+                    <label><input type="checkbox" name="class-save" value="cha"> CHA</label>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="class-skills-count">Anzahl wählbarer Fertigkeiten</label>
+                  <input type="number" id="class-skills-count" min="1" max="6" value="2">
+                </div>
+
+                <div class="form-group">
+                  <label><input type="checkbox" id="class-is-spellcaster" value="true"> Besitzt diese Klasse Zauberwirkungs-Fähigkeit?</label>
+                </div>
+
+                <div class="form-group spellcasting-only" id="spellcasting-ability-group" style="display:none;">
+                  <label for="class-spellcasting-ability">Zauberattribut</label>
+                  <select id="class-spellcasting-ability">
+                    <option value="int">Intelligenz (INT)</option>
+                    <option value="wis">Weisheit (WIS)</option>
+                    <option value="cha">Charisma (CHA)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="class-feature-name">Klassenmerkmal Name (Stufe 1)</label>
+                  <input type="text" id="class-feature-name" placeholder="z.B. Handauflegen">
+                </div>
+                <div class="form-group">
+                  <label for="class-feature-desc">Klassenmerkmal Beschreibung</label>
+                  <textarea id="class-feature-desc" rows="2" placeholder="z.B. Heile eine Kreatur..."></textarea>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-class">Klasse hinzufügen</button>
+                  <button type="button" class="btn btn-secondary btn-cancel-edit" id="btn-cancel-class" style="display:none;">Abbrechen</button>
+                </div>
+              </form>
+
+              <!-- List of classes -->
+              <div class="editor-list-pane">
+                <h3>Registrierte Klassen</h3>
+                <div class="custom-items-list" id="editor-classes-list">
+                  <!-- Classes loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: EDIT BACKGROUNDS -->
+          <div class="editor-sub-pane" id="edit-backgrounds">
+            <div class="editor-content-split">
+              <!-- Form to create/edit background -->
+              <form class="editor-form" id="form-add-background">
+                <h3 id="form-background-title">Neuen Hintergrund anlegen</h3>
+                <input type="hidden" id="edit-background-id" value="">
+
+                <div class="form-group">
+                  <label for="bg-name-input">Hintergrund-Name *</label>
+                  <input type="text" id="bg-name-input" placeholder="z.B. Gaukler" required>
+                </div>
+                
+                <div class="form-group">
+                  <label>Erlaubte Boni-Attribute (3 wählen) *</label>
+                  <div class="checkbox-row">
+                    <label><input type="checkbox" name="bg-eligible-stat" value="str"> STR</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="dex"> DEX</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="con"> CON</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="int"> INT</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="wis"> WIS</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="cha"> CHA</label>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Automatisch gelernte Fertigkeiten (2 wählen) *</label>
+                  <div class="checkbox-row" id="bg-skills-checkboxes">
+                    <!-- Loaded dynamically in editor.js -->
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="bg-feat-name-input">Start-Talent (Feat) Name</label>
+                  <input type="text" id="bg-feat-name-input" placeholder="z.B. Zähigkeit">
+                </div>
+                <div class="form-group">
+                  <label for="bg-feat-desc-input">Talent-Beschreibung</label>
+                  <textarea id="bg-feat-desc-input" rows="2" placeholder="Erklärung, was das Talent bewirkt..."></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label for="bg-desc-input">Kurzbeschreibung (Hintergrund)</label>
+                  <textarea id="bg-desc-input" rows="2" placeholder="Die Geschichte dieser Herkunft..."></textarea>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-background">Hintergrund hinzufügen</button>
+                  <button type="button" class="btn btn-secondary btn-cancel-edit" id="btn-cancel-background" style="display:none;">Abbrechen</button>
+                </div>
+              </form>
+
+              <!-- List of backgrounds -->
+              <div class="editor-list-pane">
+                <h3>Registrierte Hintergründe</h3>
+                <div class="custom-items-list" id="editor-backgrounds-list">
+                  <!-- Backgrounds loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: EDIT SPELLS -->
+          <div class="editor-sub-pane" id="edit-spells">
+            <div class="editor-content-split">
+              <!-- Form to create/edit spell -->
+              <form class="editor-form" id="form-add-spell">
+                <h3 id="form-spell-title">Neuen Zauberspruch anlegen</h3>
+                <input type="hidden" id="edit-spell-id" value="">
+
+                <div class="form-group">
+                  <label for="spell-name-input">Name des Zaubers *</label>
+                  <input type="text" id="spell-name-input" placeholder="z.B. Magisches Geschoss" required>
+                </div>
+                <div class="form-group">
+                  <label for="spell-level-input">Zauber-Grad (Level) *</label>
+                  <select id="spell-level-input" required>
+                    <option value="0" selected>Grad 0 (Zaubertrick)</option>
+                    <option value="1">Grad 1 (Zauberspruch)</option>
+                    <option value="2">Grad 2</option>
+                    <option value="3">Grad 3</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="spell-school-input">Schule der Magie</label>
+                  <input type="text" id="spell-school-input" placeholder="z.B. Evokation, Abwehr">
+                </div>
+
+                <div class="form-group">
+                  <label>Zauberer-Klassen (welche diesen Zauber wirken können)</label>
+                  <div class="checkbox-row" id="spell-classes-checkboxes">
+                    <!-- Classes loaded dynamically in editor.js -->
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="spell-details-input">Zaubereigenschaften / Beschreibung *</label>
+                  <textarea id="spell-details-input" rows="3" placeholder="Reichweite, Zauberzeit, Wirkung, Schaden..." required></textarea>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-spell">Zauber hinzufügen</button>
+                  <button type="button" class="btn btn-secondary btn-cancel-edit" id="btn-cancel-spell" style="display:none;">Abbrechen</button>
+                </div>
+              </form>
+
+              <!-- List of spells -->
+              <div class="editor-list-pane">
+                <h3>Registrierte Zauber</h3>
+                <div class="custom-items-list" id="editor-spells-list">
+                  <!-- Spells loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: EDIT ITEMS -->
+          <div class="editor-sub-pane" id="edit-items">
+            <div class="editor-content-split">
+              <!-- Form to create/edit a piece of equipment -->
+              <form class="editor-form" id="form-add-item">
+                <h3 id="form-item-title">Neuen Ausrüstungsgegenstand anlegen</h3>
+                <input type="hidden" id="edit-item-id" value="">
+                
+                <div class="form-group">
+                  <label for="item-name-input">Name des Gegenstands *</label>
+                  <input type="text" id="item-name-input" placeholder="z.B. Mithril-Kettenhemd" required>
+                </div>
+                <div class="form-group">
+                  <label for="item-category-input">Kategorie *</label>
+                  <select id="item-category-input" required>
+                    <option value="Waffe">Waffe</option>
+                    <option value="Rüstung">Rüstung</option>
+                    <option value="Ausrüstung" selected>Sonstige Ausrüstung</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="item-weight-input">Gewicht (in lbs / Pfund) *</label>
+                  <input type="number" id="item-weight-input" min="0" step="0.1" value="1" required>
+                </div>
+                <div class="form-group">
+                  <label for="item-details-input">Details / Beschreibung *</label>
+                  <textarea id="item-details-input" rows="3" placeholder="Schadenswürfel, Rüstungsklasse, Sondereffekte..." required></textarea>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-item">Gegenstand hinzufügen</button>
+                  <button type="button" class="btn btn-secondary btn-cancel-edit" id="btn-cancel-item" style="display:none;">Abbrechen</button>
+                </div>
+              </form>
+
+              <!-- List of equipment -->
+              <div class="editor-list-pane">
+                <h3>Registrierte Ausrüstung</h3>
+                <div class="custom-items-list" id="editor-items-list">
+                  <!-- Equipment loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PRINT OPTIMIZED CHARACTER SHEET LAYOUT (HIDDEN UNTIL PRINTING) -->
+  <div id="print-character-sheet" class="print-only">
+    <!-- Will be populated via JS before window.print() -->
+  </div>
+
+  <!-- Javascript Modules -->
+  <script type="module" src="db.js"></script>
+  <script type="module" src="editor.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
