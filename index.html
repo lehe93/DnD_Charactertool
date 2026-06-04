@@ -148,6 +148,14 @@
               <div class="cards-grid" id="class-cards-container">
                 <!-- Dynamically generated class cards -->
               </div>
+
+              <!-- Subclass selection container (hidden by default, shown if level >= 3) -->
+              <div id="subclass-selection-container" style="display: none; margin-top: 30px; border-top: 1px solid var(--color-border); padding-top: 20px;">
+                <h4 style="color: var(--color-accent); margin-bottom: 15px;"><i class="fa-solid fa-scroll"></i> Wähle deine Unterklasse (Subclass)</h4>
+                <div class="cards-grid" id="subclass-cards-container">
+                  <!-- Dynamically generated subclass cards -->
+                </div>
+              </div>
             </div>
 
             <!-- STEP 2: BACKGROUND SELECT -->
@@ -165,6 +173,14 @@
               <p class="step-desc">Dein Volk definiert deine grundlegenden körperlichen Merkmale wie Geschwindigkeit, Dunkelsicht und besondere Volks-Talente.</p>
               <div class="cards-grid" id="race-cards-container">
                 <!-- Dynamically generated race cards -->
+              </div>
+
+              <!-- Subrace selection container (hidden by default) -->
+              <div id="subrace-selection-container" style="display: none; margin-top: 30px; border-top: 1px solid var(--color-border); padding-top: 20px;">
+                <h4 style="color: var(--color-accent); margin-bottom: 15px;"><i class="fa-solid fa-scroll"></i> Wähle deine Abstammung / Untervolk</h4>
+                <div class="cards-grid" id="subrace-cards-container">
+                  <!-- Dynamically generated subrace cards -->
+                </div>
               </div>
             </div>
 
@@ -730,7 +746,7 @@
                   <input type="text" id="race-name-input" placeholder="z.B. Tiefling" required>
                 </div>
                 <div class="form-group">
-                  <label for="race-speed-input">Bewegungsrate (Speed in Fuß) *</label>
+                  <label for="race-speed-input">Bewegungsrate *</label>
                   <input type="number" id="race-speed-input" value="30" required>
                 </div>
                 
@@ -740,12 +756,43 @@
                 </div>
 
                 <div class="form-group">
-                  <label for="race-trait-name">Volksmerkmal Name</label>
-                  <input type="text" id="race-trait-name" placeholder="z.B. Feuerresistenz">
+                  <label for="race-spellcasting-ability-input">Zauberattribut für Volkszauber</label>
+                  <select id="race-spellcasting-ability-input">
+                    <option value="">Keines / Nicht zutreffend</option>
+                    <option value="str">Stärke (STR)</option>
+                    <option value="dex">Geschicklichkeit (DEX)</option>
+                    <option value="con">Konstitution (CON)</option>
+                    <option value="int">Intelligenz (INT)</option>
+                    <option value="wis">Weisheit (WIS)</option>
+                    <option value="cha">Charisma (CHA)</option>
+                  </select>
                 </div>
+
                 <div class="form-group">
-                  <label for="race-trait-desc">Volksmerkmal Beschreibung</label>
-                  <textarea id="race-trait-desc" rows="2" placeholder="z.B. Du nimmst nur halben Feuerschaden."></textarea>
+                  <label>Gewährte Volkszauber</label>
+                  <div id="race-spells-checkboxes" style="max-height: 150px; overflow-y: auto; border: 1px solid var(--color-border); padding: 8px; border-radius: var(--border-radius); background: var(--color-bg-darker); display: flex; flex-direction: column; gap: 6px;">
+                    <!-- Loaded dynamically in editor.js -->
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label>Volksmerkmale</label>
+                  <div id="race-traits-container" style="display: flex; flex-direction: column; gap: 15px;">
+                    <!-- Dynamically populated trait blocks in editor.js -->
+                  </div>
+                  <button type="button" id="btn-add-race-trait" class="btn btn-secondary btn-sm" style="margin-top: 10px; width: fit-content; display: inline-flex; align-items: center; gap: 5px;">
+                    <i class="fa-solid fa-plus"></i> Merkmal hinzufügen
+                  </button>
+                </div>
+
+                <div class="form-group" style="margin-top: 15px; border-top: 1px solid var(--color-border); padding-top: 15px;">
+                  <label>Abstammungen / Untervölker (Optional)</label>
+                  <div id="race-subraces-container" style="display: flex; flex-direction: column; gap: 15px;">
+                    <!-- Dynamically populated subrace blocks in editor.js -->
+                  </div>
+                  <button type="button" id="btn-add-race-subrace" class="btn btn-secondary btn-sm" style="margin-top: 10px; width: fit-content; display: inline-flex; align-items: center; gap: 5px;">
+                    <i class="fa-solid fa-plus"></i> Abstammung hinzufügen
+                  </button>
                 </div>
 
                 <div class="form-actions-row">

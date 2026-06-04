@@ -1745,12 +1745,49 @@ body.method-roll .pointbuy-controls { display: none; }
   }
 
   #print-character-sheet {
+    display: block;
+    width: 100%;
+    color: black;
+    background: white;
+  }
+
+  .print-page {
+    page-break-after: always;
+    break-after: page;
     display: flex;
     flex-direction: column;
     gap: 15px;
     width: 100%;
-    color: black;
-    background: white;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-page:last-of-type {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .print-mini-header {
+    border-bottom: 2px solid black;
+    padding-bottom: 5px;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+  }
+
+  .print-mini-char-name {
+    font-family: var(--font-display);
+    font-size: 14pt;
+    font-weight: bold;
+  }
+
+  .print-mini-char-meta {
+    font-size: 9pt;
+    color: #444;
+    font-weight: 500;
   }
 
   .print-header {

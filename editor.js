@@ -87,6 +87,21 @@ function renderDynamicFormCheckboxes() {
       `;
     });
   }
+
+  // 3. Race Spells Checkboxes
+  const raceSpellsContainer = document.getElementById('race-spells-checkboxes');
+  if (raceSpellsContainer) {
+    raceSpellsContainer.innerHTML = '';
+    const spells = db.getSpells().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    spells.forEach(spell => {
+      const lvlText = spell.level === 0 ? 'Trick' : `Grad ${spell.level}`;
+      raceSpellsContainer.innerHTML += `
+        <label style="display: flex; align-items: center; gap: 6px; font-weight: normal;" title="${spell.details}">
+          <input type="checkbox" name="race-granted-spell" value="${spell.id}"> ${spell.name} (${lvlText})
+        </label>
+      `;
+    });
+  }
 }
 
 // HELPERS FOR EDIT MODES
@@ -141,6 +156,183 @@ function exitEditMode(type) {
     const spellcastingGroup = document.getElementById('spellcasting-ability-group');
     if (spellcastingGroup) spellcastingGroup.style.display = 'none';
   }
+  if (type === 'race') {
+    const traitsContainer = document.getElementById('race-traits-container');
+    if (traitsContainer) {
+      traitsContainer.innerHTML = '';
+      createTraitInputField('', '');
+    }
+    const subracesContainer = document.getElementById('race-subraces-container');
+    if (subracesContainer) {
+      subracesContainer.innerHTML = '';
+    }
+  }
+}
+
+// Helper to create a trait input field in race form
+function createTraitInputField(traitNameVal = '', traitDescVal = '') {
+  const container = document.getElementById('race-traits-container');
+  if (!container) return;
+
+  const entry = document.createElement('div');
+  entry.className = 'race-trait-entry';
+  entry.style.cssText = 'border-left: 2px solid var(--color-accent); padding-left: 14px; margin-bottom: 15px; position: relative; display: flex; flex-direction: column; gap: 8px;';
+
+  entry.innerHTML = `
+    <button type="button" class="btn-remove-trait" style="position: absolute; right: 0; top: 0; background: transparent; border: none; color: var(--color-text-muted); cursor: pointer; font-size: 1.1rem; transition: color var(--transition-fast);" title="Merkmal entfernen">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-right: 25px;">
+      <label style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--color-text-muted);">Merkmal Name</label>
+      <input type="text" class="race-trait-name-input" placeholder="z.B. Dunkelsicht" value="${traitNameVal}" style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white;" required>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px; padding-right: 25px;">
+      <label style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: var(--color-text-muted);">Beschreibung</label>
+      <textarea class="race-trait-desc-input" rows="2" placeholder="z.B. Du kannst im Dunkeln 60 Fuß weit sehen." style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white; resize: vertical;" required>${traitDescVal}</textarea>
+    </div>
+  `;
+
+  const btnRemove = entry.querySelector('.btn-remove-trait');
+  btnRemove.addEventListener('mouseenter', () => {
+    btnRemove.style.color = 'var(--color-primary)';
+  });
+  btnRemove.addEventListener('mouseleave', () => {
+    btnRemove.style.color = 'var(--color-text-muted)';
+  });
+
+  btnRemove.addEventListener('click', () => {
+    entry.remove();
+  });
+
+  container.appendChild(entry);
+}
+
+// Helper to create a subrace input block in race form
+function createSubraceInputField(subraceObj = null) {
+  const container = document.getElementById('race-subraces-container');
+  if (!container) return;
+
+  const entry = document.createElement('div');
+  entry.className = 'race-subrace-entry';
+  entry.style.cssText = 'border-left: 2px solid var(--color-accent); padding-left: 14px; margin-top: 15px; margin-bottom: 25px; position: relative; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.01); padding: 15px; border-radius: var(--border-radius); border: 1px solid var(--color-border);';
+
+  // Get values or defaults
+  const name = subraceObj ? subraceObj.name : '';
+  const desc = subraceObj ? subraceObj.description : '';
+  const traitName = (subraceObj && subraceObj.traits && subraceObj.traits[0]) ? subraceObj.traits[0].name : '';
+  const traitDesc = (subraceObj && subraceObj.traits && subraceObj.traits[0]) ? subraceObj.traits[0].description : '';
+  const ability = subraceObj ? (subraceObj.spellcastingAbility || '') : '';
+  const spells = subraceObj ? (subraceObj.grantedSpells || []) : [];
+
+  entry.setAttribute('data-subrace-id', subraceObj ? subraceObj.id : '');
+
+  entry.innerHTML = `
+    <button type="button" class="btn-remove-subrace" style="position: absolute; right: 10px; top: 10px; background: transparent; border: none; color: var(--color-text-muted); cursor: pointer; font-size: 1.2rem; transition: color var(--transition-fast);" title="Abstammung entfernen">
+      <i class="fa-solid fa-trash"></i>
+    </button>
+    <h4 style="color: var(--color-accent); font-size: 0.95rem; text-transform: uppercase; margin-bottom: 5px;">Abstammung</h4>
+    
+    <div class="form-group">
+      <label>Name der Abstammung</label>
+      <input type="text" class="subrace-name-input" placeholder="z.B. Waldelf" value="${name}" required style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white;">
+    </div>
+    
+    <div class="form-group">
+      <label>Beschreibung</label>
+      <textarea class="subrace-desc-input" rows="2" placeholder="Die Geschichte dieser Abstammung..." style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white; resize: vertical;">${desc}</textarea>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+      <div class="form-group">
+        <label>Merkmal Name</label>
+        <input type="text" class="subrace-trait-name-input" placeholder="z.B. Waldelfen-Magie" value="${traitName}" style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white;">
+      </div>
+      <div class="form-group">
+        <label>Zauberattribut</label>
+        <select class="subrace-spellcasting-ability-input" style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white;">
+          <option value="" ${ability === '' ? 'selected' : ''}>Keines</option>
+          <option value="str" ${ability === 'str' ? 'selected' : ''}>Stärke (STR)</option>
+          <option value="dex" ${ability === 'dex' ? 'selected' : ''}>Geschicklichkeit (DEX)</option>
+          <option value="con" ${ability === 'con' ? 'selected' : ''}>Konstitution (CON)</option>
+          <option value="int" ${ability === 'int' ? 'selected' : ''}>Intelligenz (INT)</option>
+          <option value="wis" ${ability === 'wis' ? 'selected' : ''}>Weisheit (WIS)</option>
+          <option value="cha" ${ability === 'cha' ? 'selected' : ''}>Charisma (CHA)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Merkmal Beschreibung</label>
+      <textarea class="subrace-trait-desc-input" rows="2" placeholder="Was bewirkt dieses Merkmal?" style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white; resize: vertical;">${traitDesc}</textarea>
+    </div>
+
+    <div class="form-group" style="margin-top: 5px;">
+      <label>Gewährte Zauber</label>
+      <div class="subrace-spells-container" style="display: flex; flex-direction: column; gap: 8px;">
+        <!-- Dynamic spell rows -->
+      </div>
+      <button type="button" class="btn-add-subrace-spell btn btn-secondary btn-sm" style="margin-top: 5px; width: fit-content; align-self: flex-start; display: flex; align-items: center; gap: 4px;">
+        <i class="fa-solid fa-plus"></i> Zauber hinzufügen
+      </button>
+    </div>
+  `;
+
+  // Setup subrace delete button
+  const btnRemove = entry.querySelector('.btn-remove-subrace');
+  btnRemove.addEventListener('mouseenter', () => btnRemove.style.color = 'var(--color-primary)');
+  btnRemove.addEventListener('mouseleave', () => btnRemove.style.color = 'var(--color-text-muted)');
+  btnRemove.addEventListener('click', () => entry.remove());
+
+  // Setup subrace spells container and add button
+  const spellsContainer = entry.querySelector('.subrace-spells-container');
+  const btnAddSpell = entry.querySelector('.btn-add-subrace-spell');
+
+  const addSpellRow = (spellId = '', levelReq = 1) => {
+    const spellRow = document.createElement('div');
+    spellRow.className = 'subrace-spell-row';
+    spellRow.style.cssText = 'display: flex; gap: 10px; align-items: center;';
+
+    const allSpells = db.getSpells().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const optionsHtml = allSpells.map(s => `
+      <option value="${s.id}" ${s.id === spellId ? 'selected' : ''}>${s.name} (Grad ${s.level})</option>
+    `).join('');
+
+    spellRow.innerHTML = `
+      <select class="subrace-spell-select" style="flex: 1; background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 6px 10px; color: white;">
+        <option value="">- Zauber wählen -</option>
+        ${optionsHtml}
+      </select>
+      <div style="display: flex; align-items: center; gap: 5px;">
+        <span style="font-size: 0.75rem; color: var(--color-text-muted); white-space: nowrap;">Stufe:</span>
+        <input type="number" class="subrace-spell-level-input" min="1" max="20" value="${levelReq}" style="width: 50px; text-align: center; background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 6px; color: white;">
+      </div>
+      <button type="button" class="btn-remove-subrace-spell" style="background: transparent; border: none; color: var(--color-text-muted); cursor: pointer; transition: color var(--transition-fast);" title="Zauber entfernen">
+        <i class="fa-solid fa-trash"></i>
+      </button>
+    `;
+
+    const btnRemoveSpell = spellRow.querySelector('.btn-remove-subrace-spell');
+    btnRemoveSpell.addEventListener('mouseenter', () => btnRemoveSpell.style.color = 'var(--color-primary)');
+    btnRemoveSpell.addEventListener('mouseleave', () => btnRemoveSpell.style.color = 'var(--color-text-muted)');
+    btnRemoveSpell.addEventListener('click', () => spellRow.remove());
+
+    spellsContainer.appendChild(spellRow);
+  };
+
+  // Populate existing spells
+  spells.forEach(s => {
+    const sId = typeof s === 'string' ? s : s.spellId;
+    const lReq = typeof s === 'string' ? 1 : (s.levelReq || 1);
+    addSpellRow(sId, lReq);
+  });
+
+  // Spell add button listener
+  btnAddSpell.addEventListener('click', (e) => {
+    e.preventDefault();
+    addSpellRow('', 1);
+  });
+
+  container.appendChild(entry);
 }
 
 // --- RACES SECTION ---
@@ -148,29 +340,92 @@ function setupRaceForm() {
   const form = document.getElementById('form-add-race');
   if (!form) return;
 
+  // Initialize with one empty trait field if container is empty
+  const traitsContainer = document.getElementById('race-traits-container');
+  if (traitsContainer && traitsContainer.children.length === 0) {
+    createTraitInputField('', '');
+  }
+
+  const addTraitBtn = document.getElementById('btn-add-race-trait');
+  if (addTraitBtn) {
+    addTraitBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      createTraitInputField('', '');
+    });
+  }
+
+  const addSubraceBtn = document.getElementById('btn-add-race-subrace');
+  if (addSubraceBtn) {
+    addSubraceBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      createSubraceInputField();
+    });
+  }
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const editId = document.getElementById('edit-race-id').value;
-
     const name = document.getElementById('race-name-input').value.trim();
     const speed = parseInt(document.getElementById('race-speed-input').value) || 30;
 
     const languagesRaw = document.getElementById('race-languages-input').value;
     const languages = languagesRaw ? languagesRaw.split(',').map(s => s.trim()).filter(Boolean) : ['Gemeinsprache'];
 
+    const spellcastingAbility = document.getElementById('race-spellcasting-ability-input').value;
+    const grantedSpells = Array.from(document.querySelectorAll('input[name="race-granted-spell"]:checked')).map(cb => cb.value);
+
     const traits = [];
-    const traitName = document.getElementById('race-trait-name').value.trim();
-    const traitDesc = document.getElementById('race-trait-desc').value.trim();
-    if (traitName && traitDesc) {
-      traits.push({ name: traitName, description: traitDesc });
-    }
+    document.querySelectorAll('.race-trait-entry').forEach(entry => {
+      const tName = entry.querySelector('.race-trait-name-input').value.trim();
+      const tDesc = entry.querySelector('.race-trait-desc-input').value.trim();
+      if (tName && tDesc) {
+        traits.push({ name: tName, description: tDesc });
+      }
+    });
+
+    const subraces = [];
+    document.querySelectorAll('.race-subrace-entry').forEach(entry => {
+      const subName = entry.querySelector('.subrace-name-input').value.trim();
+      const subDesc = entry.querySelector('.subrace-desc-input').value.trim();
+      const subTraitName = entry.querySelector('.subrace-trait-name-input').value.trim();
+      const subTraitDesc = entry.querySelector('.subrace-trait-desc-input').value.trim();
+      const subAbility = entry.querySelector('.subrace-spellcasting-ability-input').value;
+
+      const subSpells = [];
+      entry.querySelectorAll('.subrace-spell-row').forEach(row => {
+        const spellId = row.querySelector('.subrace-spell-select').value;
+        const levelReq = parseInt(row.querySelector('.subrace-spell-level-input').value) || 1;
+        if (spellId) {
+          subSpells.push({ spellId, levelReq });
+        }
+      });
+
+      if (subName) {
+        const subId = entry.getAttribute('data-subrace-id') || ('subrace_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9));
+        const subTraits = [];
+        if (subTraitName && subTraitDesc) {
+          subTraits.push({ name: subTraitName, description: subTraitDesc });
+        }
+        subraces.push({
+          id: subId,
+          name: subName,
+          description: subDesc,
+          traits: subTraits,
+          spellcastingAbility: subAbility,
+          grantedSpells: subSpells
+        });
+      }
+    });
 
     const raceData = {
       name,
       speed,
       abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
       languages,
-      traits
+      traits,
+      spellcastingAbility,
+      grantedSpells,
+      subraces
     };
 
     if (editId) {
@@ -181,6 +436,14 @@ function setupRaceForm() {
     } else {
       db.addRace(raceData);
       form.reset();
+      if (traitsContainer) {
+        traitsContainer.innerHTML = '';
+        createTraitInputField('', '');
+      }
+      const subracesContainer = document.getElementById('race-subraces-container');
+      if (subracesContainer) {
+        subracesContainer.innerHTML = '';
+      }
     }
 
     renderRacesList();
@@ -228,12 +491,31 @@ function renderRacesList() {
         document.getElementById('race-name-input').value = item.name;
         document.getElementById('race-speed-input').value = item.speed;
         document.getElementById('race-languages-input').value = item.languages.join(', ');
-        if (item.traits && item.traits.length > 0) {
-          document.getElementById('race-trait-name').value = item.traits[0].name;
-          document.getElementById('race-trait-desc').value = item.traits[0].description;
-        } else {
-          document.getElementById('race-trait-name').value = '';
-          document.getElementById('race-trait-desc').value = '';
+        document.getElementById('race-spellcasting-ability-input').value = item.spellcastingAbility || '';
+        document.querySelectorAll('input[name="race-granted-spell"]').forEach(cb => {
+          cb.checked = item.grantedSpells ? item.grantedSpells.includes(cb.value) : false;
+        });
+
+        const traitsContainer = document.getElementById('race-traits-container');
+        if (traitsContainer) {
+          traitsContainer.innerHTML = '';
+          if (item.traits && item.traits.length > 0) {
+            item.traits.forEach(t => {
+              createTraitInputField(t.name, t.description);
+            });
+          } else {
+            createTraitInputField('', '');
+          }
+        }
+
+        const subracesContainer = document.getElementById('race-subraces-container');
+        if (subracesContainer) {
+          subracesContainer.innerHTML = '';
+          if (item.subraces && item.subraces.length > 0) {
+            item.subraces.forEach(sub => {
+              createSubraceInputField(sub);
+            });
+          }
         }
       }
     });
@@ -275,27 +557,40 @@ function setupClassForm() {
     const isSpellcaster = document.getElementById('class-is-spellcaster').checked;
     const spellcastingAbility = isSpellcaster ? document.getElementById('class-spellcasting-ability').value : '';
 
+    const existingClass = editId ? db.getClasses().find(c => c.id === editId) : null;
+
     const features = [];
     const featureName = document.getElementById('class-feature-name').value.trim();
     const featureDesc = document.getElementById('class-feature-desc').value.trim();
     if (featureName && featureDesc) {
       features.push({ level: 1, name: featureName, description: featureDesc });
     }
+    if (existingClass && existingClass.features) {
+      existingClass.features.forEach(f => {
+        if (f.level >= 2) {
+          features.push(f);
+        }
+      });
+    }
 
     const classData = {
       name,
       hitDie,
       savingThrows,
-      armorProficiencies: hitDie >= 10 ? ['Leichte Rüstung', 'Mittelschwere Rüstung', 'Schilde'] : ['Leichte Rüstung'],
-      weaponProficiencies: hitDie >= 10 ? ['Einfache Waffen', 'Kriegswaffen'] : ['Einfache Waffen'],
+      armorProficiencies: existingClass && existingClass.armorProficiencies ? existingClass.armorProficiencies : (hitDie >= 10 ? ['Leichte Rüstung', 'Mittelschwere Rüstung', 'Schilde'] : ['Leichte Rüstung']),
+      weaponProficiencies: existingClass && existingClass.weaponProficiencies ? existingClass.weaponProficiencies : (hitDie >= 10 ? ['Einfache Waffen', 'Kriegswaffen'] : ['Einfache Waffen']),
       isSpellcaster,
       spellcastingAbility,
-      skillChoices: {
+      skillChoices: existingClass && existingClass.skillChoices ? { ...existingClass.skillChoices, count: skillsCount } : {
         count: skillsCount,
         options: ['athletics', 'acrobatics', 'sleight_of_hand', 'stealth', 'arcana', 'history', 'investigation', 'nature', 'religion', 'insight', 'perception', 'survival', 'persuasion']
       },
       features
     };
+
+    if (existingClass && existingClass.subclasses) {
+      classData.subclasses = existingClass.subclasses;
+    }
 
     if (editId) {
       classData.id = editId;
@@ -564,6 +859,7 @@ function setupSpellForm() {
     }
 
     renderSpellsList();
+    renderDynamicFormCheckboxes();
     notifyDbChange();
   });
 }

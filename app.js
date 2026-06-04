@@ -11,6 +11,7 @@ let state = {
     id: null,
     name: '',
     raceId: '',
+    subraceId: '',
     classId: '',
     backgroundId: '',
     level: 1,
@@ -210,6 +211,7 @@ function startNewCharacter() {
     id: null,
     name: '',
     raceId: '',
+    subraceId: '',
     classId: '',
     backgroundId: '',
     level: 1,
@@ -278,12 +280,25 @@ function renderLibrary() {
     const cls = db.getClasses().find(c => c.id === char.classId) || { name: char.classId };
     const bg = db.getBackgrounds().find(b => b.id === char.backgroundId) || { name: char.backgroundId };
     
+    let subrace = null;
+    if (race && race.subraces && char.subraceId) {
+      subrace = race.subraces.find(s => s.id === char.subraceId);
+    }
+    const raceNameText = subrace ? `${race.name} (${subrace.name})` : race.name;
+    
     const totalStats = calculateTotalStats(char);
     const modStr = getModSign(calculateMod(totalStats.str));
     const modDex = getModSign(calculateMod(totalStats.dex));
     const modCon = getModSign(calculateMod(totalStats.con));
     
-    let detailsMeta = `Stufe ${char.level} ${cls.name} | ${bg.name} (${race.name})`;
+    let classDisplayName = cls.name;
+    if (char.level >= 3 && char.subclassId && cls.subclasses) {
+      const subclassObj = cls.subclasses.find(s => s.id === char.subclassId);
+      if (subclassObj) {
+        classDisplayName += ` (${subclassObj.name})`;
+      }
+    }
+    let detailsMeta = `Stufe ${char.level} ${classDisplayName} | ${bg.name} (${raceNameText})`;
     let sizeDetails = [];
     if (char.gender) sizeDetails.push(char.gender);
     if (char.height) {
@@ -443,6 +458,7 @@ function initWizardStepNavigation() {
       const lvl = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
       state.character.level = lvl;
       if (dom.charLevel) dom.charLevel.value = lvl;
+      renderClassCards();
       updateLivePreview();
     });
   }
@@ -452,12 +468,14 @@ function initWizardStepNavigation() {
       const lvl = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
       state.character.level = lvl;
       if (dom.creatorCharLevel) dom.creatorCharLevel.value = lvl;
+      renderClassCards();
       updateLivePreview();
     });
     dom.charLevel.addEventListener('change', (e) => {
       const lvl = Math.max(1, Math.min(20, parseInt(e.target.value) || 1));
       state.character.level = lvl;
       if (dom.creatorCharLevel) dom.creatorCharLevel.value = lvl;
+      renderClassCards();
       updateLivePreview();
     });
   }
@@ -531,6 +549,11 @@ function validateCurrentStep() {
     case 3: // Volk
       if (!state.character.raceId) {
         alert('Bitte wähle ein Volk!');
+        return false;
+      }
+      const activeRace = db.getRaces().find(r => r.id === state.character.raceId);
+      if (activeRace && activeRace.subraces && activeRace.subraces.length > 0 && !state.character.subraceId) {
+        alert('Bitte wähle eine Abstammung / ein Untervolk aus!');
         return false;
       }
       return true;
@@ -632,6 +655,7 @@ function renderClassCards() {
       if (state.character.classId !== cls.id) {
         state.character.proficientSkills = [];
         state.character.selectedSpells = [];
+        state.character.subclassId = '';
       }
       state.character.classId = cls.id;
       renderClassCards();
@@ -639,6 +663,52 @@ function renderClassCards() {
     });
 
     container.appendChild(card);
+  });
+
+  const selectedClass = classes.find(c => c.id === state.character.classId);
+  renderSubclassCards(selectedClass);
+}
+
+function renderSubclassCards(classObj) {
+  const container = document.getElementById('subclass-selection-container');
+  const cardsContainer = document.getElementById('subclass-cards-container');
+  if (!container || !cardsContainer) return;
+
+  const level = state.character.level || 1;
+  if (!classObj || level < 3 || !classObj.subclasses || classObj.subclasses.length === 0) {
+    container.style.display = 'none';
+    cardsContainer.innerHTML = '';
+    state.character.subclassId = '';
+    return;
+  }
+
+  container.style.display = 'block';
+  cardsContainer.innerHTML = '';
+
+  classObj.subclasses.forEach(sub => {
+    const card = document.createElement('div');
+    card.className = `selection-card ${state.character.subclassId === sub.id ? 'selected' : ''}`;
+    card.setAttribute('data-subclass-id', sub.id);
+
+    const traitsList = sub.features ? sub.features.map(f => `<li><strong>${f.name}:</strong> ${f.description}</li>`).join('') : '';
+
+    card.innerHTML = `
+      <h4>${sub.name}</h4>
+      <div class="selection-card-details" style="margin-top: 10px;">
+        <p style="font-size:0.75rem; margin-bottom:5px; line-height:1.3; font-style:italic;">${sub.description || ''}</p>
+        <ul style="font-size:0.8rem; padding-left:15px; margin-top:5px;">${traitsList}</ul>
+      </div>
+    `;
+
+    card.addEventListener('click', () => {
+      state.character.subclassId = sub.id;
+      document.querySelectorAll('#subclass-cards-container .selection-card').forEach(c => {
+        c.classList.toggle('selected', c.getAttribute('data-subclass-id') === sub.id);
+      });
+      updateLivePreview();
+    });
+
+    cardsContainer.appendChild(card);
   });
 }
 
@@ -709,12 +779,57 @@ function renderRaceCards() {
     `;
 
     card.addEventListener('click', () => {
-      state.character.raceId = race.id;
+      if (state.character.raceId !== race.id) {
+        state.character.raceId = race.id;
+        state.character.subraceId = '';
+      }
       renderRaceCards();
       updateLivePreview();
     });
 
     container.appendChild(card);
+  });
+
+  const selectedRace = races.find(r => r.id === state.character.raceId);
+  renderSubraceCards(selectedRace);
+}
+
+function renderSubraceCards(race) {
+  const container = document.getElementById('subrace-selection-container');
+  const cardsContainer = document.getElementById('subrace-cards-container');
+  if (!container || !cardsContainer) return;
+
+  if (!race || !race.subraces || race.subraces.length === 0) {
+    container.style.display = 'none';
+    cardsContainer.innerHTML = '';
+    return;
+  }
+
+  container.style.display = 'block';
+  cardsContainer.innerHTML = '';
+
+  race.subraces.forEach(sub => {
+    const card = document.createElement('div');
+    card.className = `selection-card ${state.character.subraceId === sub.id ? 'selected' : ''}`;
+    card.setAttribute('data-subrace-id', sub.id);
+
+    const traitsList = sub.traits ? sub.traits.map(t => `<li><strong>${t.name}:</strong> ${t.description}</li>`).join('') : '';
+
+    card.innerHTML = `
+      <h4>${sub.name}</h4>
+      <div class="selection-card-details" style="margin-top: 10px;">
+        <p style="font-size: 0.8rem; color: var(--color-text-muted); font-style: italic; margin-bottom: 8px;">${sub.description || ''}</p>
+        <ul style="margin-top: 5px; list-style: inside square;">${traitsList}</ul>
+      </div>
+    `;
+
+    card.addEventListener('click', () => {
+      state.character.subraceId = sub.id;
+      renderSubraceCards(race);
+      updateLivePreview();
+    });
+
+    cardsContainer.appendChild(card);
   });
 }
 
@@ -1441,8 +1556,22 @@ function updateLivePreview() {
 
   dom.prevCharName.innerText = state.character.name || 'Unbenannter Held';
   dom.prevCharLevel.innerText = state.character.level || 1;
-  dom.prevCharClass.innerText = cls ? cls.name : 'Klasse wählen';
-  dom.prevCharRace.innerText = race ? race.name : 'Volk wählen';
+  let classText = 'Klasse wählen';
+  if (cls) {
+    classText = cls.name;
+    if (state.character.level >= 3 && state.character.subclassId && cls.subclasses) {
+      const subclassObj = cls.subclasses.find(s => s.id === state.character.subclassId);
+      if (subclassObj) {
+        classText += ` (${subclassObj.name})`;
+      }
+    }
+  }
+  dom.prevCharClass.innerText = classText;
+  let subrace = null;
+  if (race && race.subraces && state.character.subraceId) {
+    subrace = race.subraces.find(s => s.id === state.character.subraceId);
+  }
+  dom.prevCharRace.innerText = race ? (subrace ? `${race.name} (${subrace.name})` : race.name) : 'Volk wählen';
   dom.prevCharBackground.innerText = bg ? bg.name : 'Keiner';
 
   const totalStats = calculateTotalStats(state.character);
@@ -1460,7 +1589,7 @@ function updateLivePreview() {
   });
 
   const acVal = calculateAC(state.character.inventory, dexMod);
-  const hpVal = calculateHP(cls, totalStats.con, state.character.level, bg);
+  const hpVal = calculateHP(cls, totalStats.con, state.character.level, bg, race);
   const profVal = calculateProficiency(state.character.level);
 
   dom.prevAc.innerText = acVal;
@@ -1490,17 +1619,64 @@ function updateLivePreview() {
 
   // Spells
   dom.prevSpellsList.innerHTML = '';
-  if (state.character.selectedSpells.length === 0) {
-    dom.prevSpellsList.innerHTML = '<li class="empty-list-text">Keine Zaubersprüche erlernt</li>';
-  } else {
+  
+  const spellsToShow = [];
+  
+  const addSpellsFromList = (list, originName, defaultAbility) => {
+    if (!list) return;
+    list.forEach(item => {
+      const spellId = typeof item === 'string' ? item : item.spellId;
+      const levelReq = typeof item === 'string' ? 1 : (item.levelReq || 1);
+      
+      if (state.character.level >= levelReq) {
+        const spell = db.getSpells().find(s => s.id === spellId);
+        if (spell) {
+          const ability = (typeof item !== 'string' && item.ability) ? item.ability : defaultAbility;
+          const lvlText = levelReq > 1 ? ` (ab Stufe ${levelReq})` : '';
+          spellsToShow.push({
+            name: spell.name,
+            level: spell.level,
+            origin: `${originName}${lvlText} (Attribut: ${ability.toUpperCase()})`
+          });
+        }
+      }
+    });
+  };
+
+  // Racial spells
+  if (race) {
+    const defaultAbility = race.spellcastingAbility || 'cha';
+    addSpellsFromList(race.grantedSpells, `Volk: ${race.name}`, defaultAbility);
+  }
+  
+  // Subrace spells
+  if (subrace) {
+    const defaultAbility = subrace.spellcastingAbility || race.spellcastingAbility || 'cha';
+    addSpellsFromList(subrace.grantedSpells, `Untervolk: ${subrace.name}`, defaultAbility);
+  }
+  
+  // Chosen/Class spells
+  if (state.character.selectedSpells) {
     state.character.selectedSpells.forEach(sid => {
       const spell = db.getSpells().find(s => s.id === sid);
       if (spell) {
-        const li = document.createElement('li');
-        const lvlText = spell.level === 0 ? 'Trick' : `Grad ${spell.level}`;
-        li.innerHTML = `<strong>${spell.name}</strong> <span style="font-size:0.7rem; color:var(--color-accent)">(${lvlText})</span>`;
-        dom.prevSpellsList.appendChild(li);
+        spellsToShow.push({
+          name: spell.name,
+          level: spell.level,
+          origin: cls ? cls.name : 'Klasse'
+        });
       }
+    });
+  }
+
+  if (spellsToShow.length === 0) {
+    dom.prevSpellsList.innerHTML = '<li class="empty-list-text">Keine Zaubersprüche erlernt</li>';
+  } else {
+    spellsToShow.forEach(item => {
+      const li = document.createElement('li');
+      const lvlText = item.level === 0 ? 'Trick' : `Grad ${item.level}`;
+      li.innerHTML = `<strong>${item.name}</strong> <span style="font-size:0.7rem; color:var(--color-accent)">(${lvlText})</span> <span style="font-size:0.75rem; color:var(--color-text-muted);">(${item.origin})</span>`;
+      dom.prevSpellsList.appendChild(li);
     });
   }
 
@@ -1514,6 +1690,12 @@ function updateLivePreview() {
     });
   }
 
+  if (subrace && subrace.traits) {
+    subrace.traits.forEach(t => {
+      features.push({ origin: `Untervolk: ${subrace.name}`, name: t.name, desc: t.description });
+    });
+  }
+
   if (bg && bg.featName) {
     features.push({ origin: `Hintergrund: ${bg.name}`, name: bg.featName, desc: bg.featDesc });
   }
@@ -1524,6 +1706,18 @@ function updateLivePreview() {
         features.push({ origin: `${cls.name} Lvl ${f.level}`, name: f.name, desc: f.description });
       }
     });
+  }
+
+  if (cls && state.character.level >= 3 && state.character.subclassId && cls.subclasses) {
+    const subclassObj = cls.subclasses.find(s => s.id === state.character.subclassId);
+    if (subclassObj && subclassObj.features) {
+      subclassObj.features.forEach(f => {
+        const fLvl = f.level || 3;
+        if (state.character.level >= fLvl) {
+          features.push({ origin: `Unterklasse: ${subclassObj.name} Lvl ${fLvl}`, name: f.name, desc: f.description });
+        }
+      });
+    }
   }
 
   if (features.length === 0) {
@@ -1620,7 +1814,7 @@ function updateHeightSizeCategory() {
   }
 }
 
-function calculateHP(classObj, conVal, level, backgroundObj) {
+function calculateHP(classObj, conVal, level, backgroundObj, raceObj) {
   const conMod = calculateMod(conVal);
   if (!classObj) return 8 + conMod;
   
@@ -1632,6 +1826,11 @@ function calculateHP(classObj, conVal, level, backgroundObj) {
     hpTotal += (level * 2);
   } else if (backgroundObj && backgroundObj.featName && backgroundObj.featName.toLowerCase().includes('zähigkeit')) {
     hpTotal += (level * 2);
+  }
+
+  // Zwergische Zähigkeit (Dwarven Toughness) gewährt +1 HP pro Stufe
+  if (raceObj && (raceObj.id === 'dwarf' || (raceObj.name && raceObj.name.toLowerCase().includes('zwerg')))) {
+    hpTotal += level;
   }
 
   return hpTotal;
@@ -1707,6 +1906,20 @@ function prepareAndPrintPdf() {
   const race = db.getRaces().find(r => r.id === char.raceId) || { name: char.raceId };
   const cls = db.getClasses().find(c => c.id === char.classId) || { name: char.classId };
   const bg = db.getBackgrounds().find(b => b.id === char.backgroundId) || { name: char.backgroundId };
+
+  let classDisplayName = cls.name || char.classId;
+  if (char.level >= 3 && char.subclassId && cls.subclasses) {
+    const subclassObj = cls.subclasses.find(s => s.id === char.subclassId);
+    if (subclassObj) {
+      classDisplayName += ` (${subclassObj.name})`;
+    }
+  }
+  
+  let subrace = null;
+  if (race && race.subraces && char.subraceId) {
+    subrace = race.subraces.find(s => s.id === char.subraceId);
+  }
+  const raceDisplayName = race.name ? (subrace ? `${race.name} (${subrace.name})` : race.name) : char.raceId;
   
   const totalStats = calculateTotalStats(char);
   const skills = db.getSkills();
@@ -1762,33 +1975,97 @@ function prepareAndPrintPdf() {
     `;
   });
 
-  // Features list
-  let featuresHtml = '';
+  // Features lists
+  let raceAndBgFeaturesHtml = '';
   if (race.traits) {
     race.traits.forEach(t => {
-      featuresHtml += `<li><strong>${t.name} (Volk):</strong> ${t.description}</li>`;
+      raceAndBgFeaturesHtml += `<li><strong>${t.name} (Volk):</strong> ${t.description}</li>`;
+    });
+  }
+  if (subrace && subrace.traits) {
+    subrace.traits.forEach(t => {
+      raceAndBgFeaturesHtml += `<li><strong>${t.name} (Untervolk: ${subrace.name}):</strong> ${t.description}</li>`;
     });
   }
   if (bg.featName) {
-    featuresHtml += `<li><strong>${bg.featName} (Hintergrund-Talent):</strong> ${bg.featDesc}</li>`;
+    raceAndBgFeaturesHtml += `<li><strong>${bg.featName} (Hintergrund-Talent):</strong> ${bg.featDesc}</li>`;
   }
+
+  let classFeaturesHtml = '';
   if (cls.features) {
     cls.features.forEach(f => {
       if (char.level >= f.level) {
-        featuresHtml += `<li><strong>${f.name} (Klasse Lvl ${f.level}):</strong> ${f.description}</li>`;
+        classFeaturesHtml += `<li><strong>${f.name} (Klasse Lvl ${f.level}):</strong> ${f.description}</li>`;
       }
     });
+  }
+  if (cls && char.level >= 3 && char.subclassId && cls.subclasses) {
+    const subclassObj = cls.subclasses.find(s => s.id === char.subclassId);
+    if (subclassObj && subclassObj.features) {
+      subclassObj.features.forEach(f => {
+        const fLvl = f.level || 3;
+        if (char.level >= fLvl) {
+          classFeaturesHtml += `<li><strong>${f.name} (Unterklasse: ${subclassObj.name} Lvl ${fLvl}):</strong> ${f.description}</li>`;
+        }
+      });
+    }
   }
 
   // Spells list
   let spellsHtml = '';
+  const spellsToShow = [];
+  
+  const addSpellsFromListPdf = (list, originName, defaultAbility) => {
+    if (!list) return;
+    list.forEach(item => {
+      const spellId = typeof item === 'string' ? item : item.spellId;
+      const levelReq = typeof item === 'string' ? 1 : (item.levelReq || 1);
+      
+      if (char.level >= levelReq) {
+        const spell = db.getSpells().find(s => s.id === spellId);
+        if (spell) {
+          const ability = (typeof item !== 'string' && item.ability) ? item.ability : defaultAbility;
+          const lvlText = levelReq > 1 ? `, ab Stufe ${levelReq}` : '';
+          spellsToShow.push({
+            name: spell.name,
+            level: spell.level,
+            school: spell.school,
+            details: spell.details,
+            origin: `Volkszauber: ${originName}${lvlText}, Attribut: ${ability.toUpperCase()}`
+          });
+        }
+      }
+    });
+  };
+
+  if (race) {
+    const defaultAbility = race.spellcastingAbility || 'cha';
+    addSpellsFromListPdf(race.grantedSpells, race.name, defaultAbility);
+  }
+  if (subrace) {
+    const defaultAbility = subrace.spellcastingAbility || race.spellcastingAbility || 'cha';
+    addSpellsFromListPdf(subrace.grantedSpells, subrace.name, defaultAbility);
+  }
+  
   if (char.selectedSpells && char.selectedSpells.length > 0) {
     char.selectedSpells.forEach(sid => {
       const spell = db.getSpells().find(s => s.id === sid);
       if (spell) {
-        const lvlText = spell.level === 0 ? 'Zaubertrick' : `Grad ${spell.level}`;
-        spellsHtml += `<li><strong>${spell.name}</strong> (${lvlText}, ${spell.school}) - ${spell.details}</li>`;
+        spellsToShow.push({
+          name: spell.name,
+          level: spell.level,
+          school: spell.school,
+          details: spell.details,
+          origin: cls ? cls.name : 'Klasse'
+        });
       }
+    });
+  }
+
+  if (spellsToShow.length > 0) {
+    spellsToShow.forEach(item => {
+      const lvlText = item.level === 0 ? 'Zaubertrick' : `Grad ${item.level}`;
+      spellsHtml += `<li><strong>${item.name}</strong> (${lvlText}, ${item.school}) - ${item.details} <span style="font-size: 0.85em; color: #555;">[${item.origin}]</span></li>`;
     });
   } else {
     spellsHtml = '<li>Keine Zaubersprüche bekannt</li>';
@@ -1807,143 +2084,175 @@ function prepareAndPrintPdf() {
     });
   }
 
-  printSheet.innerHTML = `
-    <div class="print-header">
-      <div class="print-char-name-box">
-        <h1>${char.name || 'Unbenannter Held'}</h1>
-        <label>Charaktername</label>
+  let printHtml = `
+    <!-- SEITE 1 -->
+    <div class="print-page">
+      <div class="print-header">
+        <div class="print-char-name-box">
+          <h1>${char.name || 'Unbenannter Held'}</h1>
+          <label>Charaktername</label>
+        </div>
+        <div class="print-meta-grid">
+          <div class="print-meta-item">
+            <span>${classDisplayName} ${char.level}</span>
+            <label>Klasse & Stufe</label>
+          </div>
+          <div class="print-meta-item">
+            <span>Hintergrund: ${bg.name || 'Keiner'}</span>
+            <label>Hintergrund (2024 Regeln)</label>
+          </div>
+          <div class="print-meta-item">
+            <span>Spieler</span>
+            <label>Spielername</label>
+          </div>
+          <div class="print-meta-item">
+            <span>${raceDisplayName || 'Volk'}</span>
+            <label>Volk</label>
+          </div>
+          <div class="print-meta-item">
+            <span>${char.alignment || 'Keine Gesinnung'}</span>
+            <label>Gesinnung</label>
+          </div>
+          <div class="print-meta-item">
+            <span>${char.background || ''}</span>
+            <label>Sonstige Notizen / Glaube</label>
+          </div>
+        </div>
       </div>
-      <div class="print-meta-grid">
-        <div class="print-meta-item">
-          <span>${cls.name || 'Klasse'} ${char.level}</span>
-          <label>Klasse & Stufe</label>
+
+      <div class="print-grid">
+        <!-- COLUMN 1: ABILITY SCORES -->
+        <div class="print-abilities-col">
+          ${Object.entries(abilitiesFull).map(([key, name]) => {
+            const score = totalStats[key] || 10;
+            const mod = calculateMod(score);
+            return `
+              <div class="print-ability-card">
+                <label>${key.toUpperCase()}</label>
+                <div class="print-ability-score">${score}</div>
+                <div class="print-ability-mod">${getModSign(mod)}</div>
+              </div>
+            `;
+          }).join('')}
         </div>
-        <div class="print-meta-item">
-          <span>Hintergrund: ${bg.name || 'Keiner'}</span>
-          <label>Hintergrund (2024 Regeln)</label>
+
+        <!-- COLUMN 2: SAVING THROWS & SKILLS -->
+        <div class="print-skills-saves-col">
+          <div class="print-box-section">
+            <h3>Übungsbonus</h3>
+            <div style="font-size:12pt; font-weight:bold; text-align:center;">${getModSign(profBonus)}</div>
+          </div>
+
+          <div class="print-box-section">
+            <h3>Rettungswürfe</h3>
+            <div class="print-row-list">
+              ${savesHtml}
+            </div>
+          </div>
+
+          <div class="print-box-section">
+            <h3>Fertigkeiten (Skills)</h3>
+            <div class="print-row-list">
+              ${skillsHtml}
+            </div>
+          </div>
         </div>
-        <div class="print-meta-item">
-          <span>Spieler</span>
-          <label>Spielername</label>
-        </div>
-        <div class="print-meta-item">
-          <span>${race.name || 'Volk'}</span>
-          <label>Volk</label>
-        </div>
-        <div class="print-meta-item">
-          <span>${char.alignment || 'Keine Gesinnung'}</span>
-          <label>Gesinnung</label>
-        </div>
-        <div class="print-meta-item">
-          <span>${char.background || ''}</span>
-          <label>Sonstige Notizen / Glaube</label>
+
+        <!-- COLUMN 3: COMBAT DETAILS, FEATURES, INVENTORY -->
+        <div class="print-details-col">
+          <div class="print-combat-summary">
+            <div class="print-combat-box">
+              <label>Rüstungsklasse (AC)</label>
+              <span>${calculateAC(char.inventory, dexMod)}</span>
+            </div>
+            <div class="print-combat-box">
+              <label>Initiative</label>
+              <span>${getModSign(dexMod)}</span>
+            </div>
+            <div class="print-combat-box">
+              <label>Geschwindigkeit</label>
+              <span>${(subrace && subrace.speed) ? subrace.speed : (race.speed || 30)} Fuß</span>
+            </div>
+          </div>
+
+          <div class="print-combat-summary" style="grid-template-columns: 1fr;">
+            <div class="print-combat-box" style="padding: 6px;">
+              <label>Maximale Trefferpunkte (HP Max)</label>
+              <span>${calculateHP(cls, totalStats.con, char.level, bg, race)}</span>
+            </div>
+          </div>
+
+          <div class="print-box-section">
+            <h3>Volks- & Herkunftsmerkmale (Talente)</h3>
+            <ul class="print-bullet-list">
+              ${raceAndBgFeaturesHtml || '<li>Keine besonderen Merkmale eingetragen.</li>'}
+            </ul>
+          </div>
+
+          <div class="print-box-section">
+            <h3>Ausrüstung & Inventar</h3>
+            <div style="font-size:8pt; padding: 4px 6px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px; font-weight: bold; text-align: center;">
+              Vermögen: ${char.platinum || 0} PP | ${char.gold || 0} GP | ${char.electrum || 0} EM | ${char.silver || 0} SP | ${char.copper || 0} CP
+            </div>
+            <ul class="print-bullet-list">
+              ${equipmentHtml}
+            </ul>
+            <div style="font-size:7.5pt; text-align:right; border-top:1px solid #ccc; margin-top:5px; padding-top:3px;">
+              Gesamtgewicht: <strong>${totalWeight.toFixed(1)} lbs</strong>
+            </div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="print-grid">
-      <!-- COLUMN 1: ABILITY SCORES -->
-      <div class="print-abilities-col">
-        ${Object.entries(abilitiesFull).map(([key, name]) => {
-          const score = totalStats[key] || 10;
-          const mod = calculateMod(score);
-          return `
-            <div class="print-ability-card">
-              <label>${key.toUpperCase()}</label>
-              <div class="print-ability-score">${score}</div>
-              <div class="print-ability-mod">${getModSign(mod)}</div>
-            </div>
-          `;
-        }).join('')}
+    <!-- SEITE 2 -->
+    <div class="print-page">
+      <div class="print-mini-header">
+        <span class="print-mini-char-name">${char.name || 'Unbenannter Held'}</span>
+        <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'}</span>
       </div>
 
-      <!-- COLUMN 2: SAVING THROWS & SKILLS -->
-      <div class="print-skills-saves-col">
-        <div class="print-box-section">
-          <h3>Übungsbonus</h3>
-          <div style="font-size:12pt; font-weight:bold; text-align:center;">${getModSign(profBonus)}</div>
-        </div>
-
-        <div class="print-box-section">
-          <h3>Rettungswürfe</h3>
-          <div class="print-row-list">
-            ${savesHtml}
-          </div>
-        </div>
-
-        <div class="print-box-section">
-          <h3>Fertigkeiten (Skills)</h3>
-          <div class="print-row-list">
-            ${skillsHtml}
-          </div>
-        </div>
+      <div class="print-box-section" style="flex-grow: 1;">
+        <h3>Klassenmerkmale (Class Features)</h3>
+        <ul class="print-bullet-list">
+          ${classFeaturesHtml || '<li>Keine Klassenmerkmale eingetragen.</li>'}
+        </ul>
       </div>
 
-      <!-- COLUMN 3: COMBAT DETAILS, FEATURES, SPELLS -->
-      <div class="print-details-col">
-        <div class="print-combat-summary">
-          <div class="print-combat-box">
-            <label>Rüstungsklasse (AC)</label>
-            <span>${calculateAC(char.inventory, dexMod)}</span>
-          </div>
-          <div class="print-combat-box">
-            <label>Initiative</label>
-            <span>${getModSign(dexMod)}</span>
-          </div>
-          <div class="print-combat-box">
-            <label>Geschwindigkeit</label>
-            <span>${race.speed || 30} Fuß</span>
-          </div>
+      <!-- FULL WIDTH BACKGROUND / HISTORY BOX -->
+      <div class="print-grid" style="grid-template-columns: 1fr 1.5fr; gap:15px; border-top:1px solid black; padding-top:15px; margin-top: auto;">
+        <div class="print-full-width-box">
+          <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Aussehen & Details</strong>
+          <p style="white-space: pre-wrap; font-style: italic; margin: 0;">${appearanceDetails}</p>
+        </div>
+        <div class="print-full-width-box">
+          <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Hintergrundgeschichte</strong>
+          <p style="white-space: pre-wrap; margin: 0;">${char.backstory || 'Es wurde noch keine Geschichte über diesen Helden verfasst.'}</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (spellsToShow.length > 0) {
+    printHtml += `
+      <!-- SEITE 3 -->
+      <div class="print-page">
+        <div class="print-mini-header">
+          <span class="print-mini-char-name">${char.name || 'Unbenannter Held'}</span>
+          <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'} | Bekannte Zauber</span>
         </div>
 
-        <div class="print-combat-summary" style="grid-template-columns: 1fr;">
-          <div class="print-combat-box" style="padding: 6px;">
-            <label>Maximale Trefferpunkte (HP Max)</label>
-            <span>${calculateHP(cls, totalStats.con, char.level, bg)}</span>
-          </div>
-        </div>
-
-        <div class="print-box-section">
-          <h3>Klassen- & Hintergrundmerkmale (Talente)</h3>
-          <ul class="print-bullet-list">
-            ${featuresHtml || '<li>Keine besonderen Merkmale eingetragen.</li>'}
-          </ul>
-        </div>
-
-        <div class="print-box-section">
+        <div class="print-box-section" style="flex-grow: 1;">
           <h3>Bekannte Zauber (Spells)</h3>
           <ul class="print-bullet-list">
             ${spellsHtml}
           </ul>
         </div>
+      </div>
+    `;
+  }
 
-        <div class="print-box-section">
-          <h3>Ausrüstung & Inventar</h3>
-          <div style="font-size:8pt; padding: 4px 6px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px; font-weight: bold; text-align: center;">
-            Vermögen: ${char.platinum || 0} PP | ${char.gold || 0} GP | ${char.electrum || 0} EM | ${char.silver || 0} SP | ${char.copper || 0} CP
-          </div>
-          <ul class="print-bullet-list">
-            ${equipmentHtml}
-          </ul>
-          <div style="font-size:7.5pt; text-align:right; border-top:1px solid #ccc; margin-top:5px; padding-top:3px;">
-            Gesamtgewicht: <strong>${totalWeight.toFixed(1)} lbs</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- FULL WIDTH BACKGROUND / HISTORY BOX -->
-    <div class="print-grid" style="grid-template-columns: 1fr 1.5fr; gap:15px; border-top:1px solid black; padding-top:15px;">
-      <div class="print-full-width-box">
-        <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Aussehen & Details</strong>
-        <p style="white-space: pre-wrap; font-style: italic;">${appearanceDetails}</p>
-      </div>
-      <div class="print-full-width-box">
-        <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Hintergrundgeschichte</strong>
-        <p style="white-space: pre-wrap;">${char.backstory || 'Es wurde noch keine Geschichte über diesen Helden verfasst.'}</p>
-      </div>
-    </div>
-  `;
+  printSheet.innerHTML = printHtml;
 
   window.print();
 }
