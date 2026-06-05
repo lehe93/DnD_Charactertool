@@ -163,6 +163,28 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
   - Hintergrund- (`background`) und Volks-Slots (`human_bonus`) verbleiben bei `Herkunft`, und Kampfstil-Slots (`fighting_style`) verbleiben bei `Kampfstil`.
 - **Betroffene Datei**: [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
 
+#### 14. Talent-Zauber & Zauberauswahl-Integration (D&D 2024 Regeln)
+- **Erweiterung der Standardzauber:** Die standardmäßige Zauberdatenbank (`DEFAULT_SPELLS`) wurde um fünf wichtige fehlende Grad-1/2-Zaubersprüche erweitert:
+  - *Magie entdecken (Detect Magic)* (Grad 1, Erkenntnis)
+  - *Strahl der Übelkeit (Ray of Sickness)* (Grad 1, Nekromantie)
+  - *Falsches Leben (False Life)* (Grad 1, Nekromantie)
+  - *Wunden verursachen (Inflict Wounds)* (Grad 1, Nekromantie)
+  - *Gedanken wahrnehmen (Detect Thoughts)* (Grad 2, Erkenntnis)
+- **Versionierte Migration (v10):** Die Datenbankversion wurde auf `'10'` angehoben, um diese Zaubersprüche automatisch in die Custom-Tabelle einzupflegen, ohne die Daten der Nutzer zu beeinträchtigen.
+- **Reaktive Talent-Zauber-Auswahl in Schritt 4 (app.js):**
+  - **Unterstützung für Attributs-Optionen:** Die Hilfsfunktion `getOptionsForType()` in `app.js` wurde um `int_wis_or_cha` und `wis_or_cha` erweitert, so dass die Halbtalente (wie Feenberührt) ihre Attributs-Dropdowns korrekt rendern.
+  - **Dynamische Zauberauswahl pro Talent:**
+    - **Schattenberührt (`shadow_touched`):** Schaltet *Unsichtbarkeit* fest frei und stellt ein Dropdown bereit, um einen Grad-1-Zauber aus den Schulen *Illusion* oder *Nekromantie* (z. B. *Strahl der Übelkeit*, *Selbstverkleidung*) zu wählen.
+    - **Feenberührt (`fey_touched`):** Schaltet *Nebelschritt* fest frei und stellt ein Dropdown bereit, um einen Grad-1-Zauber aus den Schulen *Erkenntnis* oder *Verzauberung* (z. B. *Befehl*, *Magie entdecken*) zu wählen.
+    - **Eingeweihter der Magie (`magic_initiate`):** Ermöglicht die Wahl des Zauberattributs (INT/WIS/CHA), der Klassenliste (Druide/Kleriker/Magier) und rendert basierend darauf reaktiv drei Dropdowns für 2 Cantrips und 1 Grad-1-Zauber dieser Liste.
+    - **Ritualwirker (`ritual_caster`):** Generiert dynamisch Übungsbonus-abhängige Dropdowns (2 bis 6 Slots), um Grad-1-Zauber mit dem Ritual-Tag auszuwählen.
+    - **Telekinetiker / Telepath (`telekinetic` / `telepathic`):** Schalten fest *Magierhand* bzw. *Gedanken wahrnehmen* frei.
+  - **Bereinigung bei Wechsel:** Beim Ändern oder Abwählen eines Talents werden alle mit diesem Talent verknüpften Zauber- und Klassen-Auswahlen auf dem Charakter-Datenobjekt automatisch zurückgesetzt, um Datenmüll zu verhindern.
+- **Integration in Live-Vorschau & PDF-Ausdruck (app.js):**
+  - **Bypass für Nicht-Zauberkundige:** Zauber, die über ein Talent erlernt wurden, werden nun reaktiv in `spellsToShow` gesammelt und unabhängig davon, ob die Hauptklasse zaubern kann (wie z. B. ein Barbar der Stufe 4), in der Live-Vorschau-Sidebar und auf dem PDF-Charakterbogen unter „Bekannte Zauber (Spells)“ aufgeführt.
+  - **Herkunfts-Kennzeichnung:** Talent-Zauber werden mit ihrer Quelle und dem gewählten Zauberattribut gekennzeichnet (z. B. `[Talent: Schattenberührt, Attribut: INT]`).
+- **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
+
 ---
 
 ### 03. Juni 2026

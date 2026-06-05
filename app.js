@@ -2160,6 +2160,52 @@ function updateLivePreview() {
     });
   }
 
+  // Feat-granted spells
+  if (state.character.feats) {
+    state.character.feats.forEach(f => {
+      if (!f.featId) return;
+      const featObj = db.getFeats().find(ft => ft.id === f.featId);
+      if (!featObj) return;
+
+      const defaultAbility = f.chosenAbility || 'cha';
+
+      const addFeatSpell = (spellId, abilityKey) => {
+        if (!spellId) return;
+        const spell = db.getSpells().find(s => s.id === spellId);
+        if (spell) {
+          spellsToShow.push({
+            name: spell.name,
+            level: spell.level,
+            origin: `Talent: ${featObj.name} (Attribut: ${ABILITY_ABBREVIATIONS[abilityKey.toLowerCase()] || abilityKey.toUpperCase()})`
+          });
+        }
+      };
+
+      if (f.featId === 'shadow_touched') {
+        addFeatSpell('unsichtbarkeit', defaultAbility);
+        if (f.chosenSpellId) addFeatSpell(f.chosenSpellId, defaultAbility);
+      } else if (f.featId === 'fey_touched') {
+        addFeatSpell('nebelschritt', defaultAbility);
+        if (f.chosenSpellId) addFeatSpell(f.chosenSpellId, defaultAbility);
+      } else if (f.featId === 'telekinetic') {
+        addFeatSpell('magierhand', defaultAbility);
+      } else if (f.featId === 'telepathic') {
+        addFeatSpell('gedanken_wahrnehmen', defaultAbility);
+      } else if (f.featId === 'magic_initiate') {
+        const ability = f.chosenAbility || 'cha';
+        if (f.chosenSpellId1) addFeatSpell(f.chosenSpellId1, ability);
+        if (f.chosenSpellId2) addFeatSpell(f.chosenSpellId2, ability);
+        if (f.chosenSpellId3) addFeatSpell(f.chosenSpellId3, ability);
+      } else if (f.featId === 'ritual_caster') {
+        if (f.chosenRitualSpellIds) {
+          f.chosenRitualSpellIds.forEach(rsId => {
+            addFeatSpell(rsId, defaultAbility);
+          });
+        }
+      }
+    });
+  }
+
   if (spellsToShow.length === 0) {
     dom.prevSpellsList.innerHTML = '<li class="empty-list-text">Keine Zaubersprüche erlernt</li>';
   } else {
@@ -2643,6 +2689,54 @@ function prepareAndPrintPdf() {
     });
   }
 
+  // Feat-granted spells
+  if (char.feats) {
+    char.feats.forEach(f => {
+      if (!f.featId) return;
+      const featObj = db.getFeats().find(ft => ft.id === f.featId);
+      if (!featObj) return;
+
+      const defaultAbility = f.chosenAbility || 'cha';
+
+      const addFeatSpellPdf = (spellId, abilityKey) => {
+        if (!spellId) return;
+        const spell = db.getSpells().find(s => s.id === spellId);
+        if (spell) {
+          spellsToShow.push({
+            name: spell.name,
+            level: spell.level,
+            school: spell.school,
+            details: spell.details,
+            origin: `Talent: ${featObj.name}, Attribut: ${ABILITY_ABBREVIATIONS[abilityKey.toLowerCase()] || abilityKey.toUpperCase()}`
+          });
+        }
+      };
+
+      if (f.featId === 'shadow_touched') {
+        addFeatSpellPdf('unsichtbarkeit', defaultAbility);
+        if (f.chosenSpellId) addFeatSpellPdf(f.chosenSpellId, defaultAbility);
+      } else if (f.featId === 'fey_touched') {
+        addFeatSpellPdf('nebelschritt', defaultAbility);
+        if (f.chosenSpellId) addFeatSpellPdf(f.chosenSpellId, defaultAbility);
+      } else if (f.featId === 'telekinetic') {
+        addFeatSpellPdf('magierhand', defaultAbility);
+      } else if (f.featId === 'telepathic') {
+        addFeatSpellPdf('gedanken_wahrnehmen', defaultAbility);
+      } else if (f.featId === 'magic_initiate') {
+        const ability = f.chosenAbility || 'cha';
+        if (f.chosenSpellId1) addFeatSpellPdf(f.chosenSpellId1, ability);
+        if (f.chosenSpellId2) addFeatSpellPdf(f.chosenSpellId2, ability);
+        if (f.chosenSpellId3) addFeatSpellPdf(f.chosenSpellId3, ability);
+      } else if (f.featId === 'ritual_caster') {
+        if (f.chosenRitualSpellIds) {
+          f.chosenRitualSpellIds.forEach(rsId => {
+            addFeatSpellPdf(rsId, defaultAbility);
+          });
+        }
+      }
+    });
+  }
+
   if (spellsToShow.length > 0) {
     spellsToShow.sort((a, b) => {
       if (a.level !== b.level) {
@@ -3051,6 +3145,12 @@ function renderFeatsSelector() {
       delete featEntry.chosenAbility;
       delete featEntry.chosenAbility1;
       delete featEntry.chosenAbility2;
+      delete featEntry.chosenSpellId;
+      delete featEntry.chosenSpellId1;
+      delete featEntry.chosenSpellId2;
+      delete featEntry.chosenSpellId3;
+      delete featEntry.chosenClassId;
+      delete featEntry.chosenRitualSpellIds;
 
       updateDescriptionAndBonus(featEntry.featId);
       updateLivePreview();
@@ -3060,9 +3160,189 @@ function renderFeatsSelector() {
   });
 }
 
+function renderFeatSpellControls(feat, featEntry, container) {
+  if (!feat || !container) return;
+
+  const spells = db.getSpells();
+
+  const createSpellSelectHtml = (options, currentVal, className, label = 'Zauber wählen') => {
+    const opts = options.map(opt => `
+      <option value="${opt.id}" ${opt.id === currentVal ? 'selected' : ''}>${opt.name} (Grad ${opt.level})</option>
+    `).join('');
+    return `
+      <select class="${className}" style="background-color: var(--color-bg-darker); border: 1px solid var(--color-accent); color: var(--color-accent); padding: 5px 10px; border-radius: var(--border-radius); font-size: 0.8rem; font-weight: bold; max-width: 200px;">
+        <option value="">- ${label} -</option>
+        ${opts}
+      </select>
+    `;
+  };
+
+  if (feat.id === 'fey_touched') {
+    const eligibleSpells = spells.filter(s => s.level === 1 && (s.school === 'Erkenntnis' || s.school === 'Verzauberung'));
+    eligibleSpells.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'inline-flex';
+    wrapper.style.gap = '10px';
+    wrapper.innerHTML = createSpellSelectHtml(eligibleSpells, featEntry.chosenSpellId || '', 'feat-spell-choice-fey', 'Level 1 Zauber');
+    
+    const sel = wrapper.querySelector('.feat-spell-choice-fey');
+    sel.addEventListener('change', () => {
+      featEntry.chosenSpellId = sel.value;
+      updateLivePreview();
+    });
+    container.appendChild(wrapper);
+  }
+
+  else if (feat.id === 'shadow_touched') {
+    const eligibleSpells = spells.filter(s => s.level === 1 && (s.school === 'Illusion' || s.school === 'Nekromantie'));
+    eligibleSpells.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'inline-flex';
+    wrapper.style.gap = '10px';
+    wrapper.innerHTML = createSpellSelectHtml(eligibleSpells, featEntry.chosenSpellId || '', 'feat-spell-choice-shadow', 'Level 1 Zauber');
+    
+    const sel = wrapper.querySelector('.feat-spell-choice-shadow');
+    sel.addEventListener('change', () => {
+      featEntry.chosenSpellId = sel.value;
+      updateLivePreview();
+    });
+    container.appendChild(wrapper);
+  }
+
+  else if (feat.id === 'magic_initiate') {
+    const classes = [
+      { id: 'druid', name: 'Druide' },
+      { id: 'cleric', name: 'Kleriker' },
+      { id: 'wizard', name: 'Magier' }
+    ];
+    
+    const abilities = [
+      { id: 'int', name: 'Intelligenz (INT)' },
+      { id: 'wis', name: 'Weisheit (WEI)' },
+      { id: 'cha', name: 'Charisma (CHA)' }
+    ];
+
+    const abilityOpts = abilities.map(a => `
+      <option value="${a.id}" ${a.id === featEntry.chosenAbility ? 'selected' : ''}>${a.name}</option>
+    `).join('');
+
+    const classOpts = classes.map(c => `
+      <option value="${c.id}" ${c.id === featEntry.chosenClassId ? 'selected' : ''}>${c.name}</option>
+    `).join('');
+
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'inline-flex';
+    wrapper.style.gap = '10px';
+    wrapper.style.flexWrap = 'wrap';
+    wrapper.innerHTML = `
+      <select class="mi-ability-select" style="background-color: var(--color-bg-darker); border: 1px solid var(--color-accent); color: var(--color-accent); padding: 5px 10px; border-radius: var(--border-radius); font-size: 0.8rem; font-weight: bold;">
+        <option value="">- Zauberattribut -</option>
+        ${abilityOpts}
+      </select>
+      <select class="mi-class-select" style="background-color: var(--color-bg-darker); border: 1px solid var(--color-accent); color: var(--color-accent); padding: 5px 10px; border-radius: var(--border-radius); font-size: 0.8rem; font-weight: bold;">
+        <option value="">- Klassenliste -</option>
+        ${classOpts}
+      </select>
+      <span class="mi-spells-subcontainer" style="display: inline-flex; gap: 10px; flex-wrap: wrap;"></span>
+    `;
+
+    const abilitySel = wrapper.querySelector('.mi-ability-select');
+    const classSel = wrapper.querySelector('.mi-class-select');
+    const subContainer = wrapper.querySelector('.mi-spells-subcontainer');
+
+    const updateSpellsDropdowns = () => {
+      subContainer.innerHTML = '';
+      const chosenClass = classSel.value;
+      if (!chosenClass) return;
+
+      const classCantrips = spells.filter(s => s.level === 0 && s.classes && s.classes.includes(chosenClass));
+      const classLevel1 = spells.filter(s => s.level === 1 && s.classes && s.classes.includes(chosenClass));
+
+      classCantrips.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+      classLevel1.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+      subContainer.innerHTML = `
+        ${createSpellSelectHtml(classCantrips, featEntry.chosenSpellId1 || '', 'mi-cantrip-1', 'Trick 1')}
+        ${createSpellSelectHtml(classCantrips, featEntry.chosenSpellId2 || '', 'mi-cantrip-2', 'Trick 2')}
+        ${createSpellSelectHtml(classLevel1, featEntry.chosenSpellId3 || '', 'mi-spell-1', 'Zauber Grad 1')}
+      `;
+
+      const cantrip1Sel = subContainer.querySelector('.mi-cantrip-1');
+      const cantrip2Sel = subContainer.querySelector('.mi-cantrip-2');
+      const spell1Sel = subContainer.querySelector('.mi-spell-1');
+
+      cantrip1Sel.addEventListener('change', () => {
+        featEntry.chosenSpellId1 = cantrip1Sel.value;
+        updateLivePreview();
+      });
+      cantrip2Sel.addEventListener('change', () => {
+        featEntry.chosenSpellId2 = cantrip2Sel.value;
+        updateLivePreview();
+      });
+      spell1Sel.addEventListener('change', () => {
+        featEntry.chosenSpellId3 = spell1Sel.value;
+        updateLivePreview();
+      });
+    };
+
+    abilitySel.addEventListener('change', () => {
+      featEntry.chosenAbility = abilitySel.value;
+      updateLivePreview();
+    });
+
+    classSel.addEventListener('change', () => {
+      featEntry.chosenClassId = classSel.value;
+      delete featEntry.chosenSpellId1;
+      delete featEntry.chosenSpellId2;
+      delete featEntry.chosenSpellId3;
+      updateSpellsDropdowns();
+      updateLivePreview();
+    });
+
+    updateSpellsDropdowns();
+    container.appendChild(wrapper);
+  }
+
+  else if (feat.id === 'ritual_caster') {
+    const level = state.character.level || 1;
+    const pb = Math.floor((level - 1) / 4) + 2;
+
+    const eligibleSpells = spells.filter(s => s.level === 1 && s.details && s.details.toLowerCase().includes('ritual'));
+    eligibleSpells.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+    if (!featEntry.chosenRitualSpellIds) {
+      featEntry.chosenRitualSpellIds = [];
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.style.display = 'inline-flex';
+    wrapper.style.gap = '10px';
+    wrapper.style.flexWrap = 'wrap';
+
+    for (let i = 0; i < pb; i++) {
+      const selectHtml = createSpellSelectHtml(eligibleSpells, featEntry.chosenRitualSpellIds[i] || '', `rc-spell-${i}`, `Ritual ${i + 1}`);
+      const selectSpan = document.createElement('span');
+      selectSpan.innerHTML = selectHtml;
+      const selectEl = selectSpan.querySelector('select');
+      selectEl.addEventListener('change', () => {
+        featEntry.chosenRitualSpellIds[i] = selectEl.value;
+        updateLivePreview();
+      });
+      wrapper.appendChild(selectEl);
+    }
+
+    container.appendChild(wrapper);
+  }
+}
+
 function renderFeatBonusControls(feat, featEntry, container) {
   container.innerHTML = '';
-  if (!feat.statIncrease) return;
+  if (!feat.statIncrease) {
+    renderFeatSpellControls(feat, featEntry, container);
+    return;
+  }
 
   const mapping = {
     str: 'Stärke (STR)',
@@ -3094,6 +3374,8 @@ function renderFeatBonusControls(feat, featEntry, container) {
     if (type === 'dex_or_int') return ['dex', 'int'];
     if (type === 'con_or_wis') return ['con', 'wis'];
     if (type === 'str_or_con') return ['str', 'con'];
+    if (type === 'int_wis_or_cha') return ['int', 'wis', 'cha'];
+    if (type === 'wis_or_cha') return ['wis', 'cha'];
     return [];
   };
 
@@ -3132,4 +3414,7 @@ function renderFeatBonusControls(feat, featEntry, container) {
       });
     }
   }
+
+  // Render spell controls
+  renderFeatSpellControls(feat, featEntry, container);
 }
