@@ -2927,8 +2927,8 @@ function getSlotCategoryFilter(slotId) {
   if (slotId === 'background') return 'Herkunft';
   if (slotId === 'human_bonus') return 'Herkunft';
   if (slotId === 'fighting_style') return 'Kampfstil';
-  if (slotId === 'level_19') return 'Epische Gabe';
-  return 'Allgemein_Or_Herkunft';
+  if (slotId === 'level_19') return 'Epische_Gabe_Or_Allgemein';
+  return 'Allgemein';
 }
 
 function renderFeatsSelector() {
@@ -2986,11 +2986,10 @@ function renderFeatsSelector() {
       eligibleFeats = allFeats.filter(f => f.category === 'Herkunft');
     } else if (filterType === 'Kampfstil') {
       eligibleFeats = allFeats.filter(f => f.category === 'Kampfstil');
-    } else if (filterType === 'Epische Gabe') {
-      eligibleFeats = allFeats.filter(f => f.category === 'Epische Gabe');
+    } else if (filterType === 'Epische_Gabe_Or_Allgemein') {
+      eligibleFeats = allFeats.filter(f => f.category === 'Epische Gabe' || f.category === 'Allgemein');
     } else {
-      // General + Origin feats allowed at Level 4+
-      eligibleFeats = allFeats.filter(f => f.category === 'Allgemein' || f.category === 'Herkunft');
+      eligibleFeats = allFeats.filter(f => f.category === 'Allgemein');
     }
 
     eligibleFeats.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));

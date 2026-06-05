@@ -156,6 +156,13 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
   - Neue CSS-Styles für `.spell-tier-box` und `.spell-tier-header` in `style.css` sorgen für eine ansprechende Gliederung.
 - **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`index.html`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/index.html), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js), [`editor.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/editor.js) und [`style.css`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/style.css).
 
+#### 13. D&D 2024 Talente-Einschränkung nach Kategorien
+- **Zielgerichtete Talentslots (app.js):**
+  - Gemäß den offiziellen D&D 2024-Regeln wurde die Talentsuche im Creator für Stufenaufstiege (Stufe 4, 8, 12, 16 sowie fighter- und rogue-spezifische Zusatzslots) so angepasst, dass sie ausschließlich allgemeine Talente (`Allgemein`) zur Auswahl anbietet. Herkunftstalente (`Herkunft`) können auf diesen Stufen nicht mehr gewählt werden.
+  - Der Talentslot für Stufe 19 (`level_19`) erlaubt nun die Zuweisung von epischen Gaben (`Epische Gabe`) oder allgemeinen Talenten (`Allgemein`).
+  - Hintergrund- (`background`) und Volks-Slots (`human_bonus`) verbleiben bei `Herkunft`, und Kampfstil-Slots (`fighting_style`) verbleiben bei `Kampfstil`.
+- **Betroffene Datei**: [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
+
 ---
 
 ### 03. Juni 2026
