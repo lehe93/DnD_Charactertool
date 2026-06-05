@@ -605,7 +605,7 @@ const DEFAULT_RACES = [
     name: 'Mensch',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Eine weitere Sprache deiner Wahl'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Einfallsreich', description: 'Du erhältst Heldische Inspiration, wann immer du eine lange Rast beendest.' },
       { name: 'Geschickt', description: 'Du bist in einer Fertigkeit deiner Wahl geübt.' },
@@ -618,7 +618,7 @@ const DEFAULT_RACES = [
     name: 'Elf',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Elfisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 18 Meter (60 Fuß) weit sehen.' },
       { name: 'Feenblut', description: 'Du hast Vorteil bei Rettungswürfen, um den Zustand Bezaubert zu vermeiden oder zu beenden. Magie kann dich nicht einschläfern.' },
@@ -677,7 +677,7 @@ const DEFAULT_RACES = [
     name: 'Zwerg',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Zwergisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 36 Meter (120 Fuß) weit sehen.' },
       { name: 'Zwergische Unverwüstlichkeit', description: 'Du hast Resistenz gegen Giftschaden und Vorteil bei Rettungswürfen gegen den Zustand Vergiftet.' },
@@ -691,7 +691,7 @@ const DEFAULT_RACES = [
     name: 'Halbling',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Halblingisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Angeborene Verstohlenheit', description: 'Du kannst die Verstecken-Aktion auch dann ausführen, wenn du nur von einer Kreatur verdeckt wirst, die mindestens eine Kategorie größer ist als du.' },
       { name: 'Halblingsgewandheit', description: 'Du kannst dich durch den Bereich jeder Kreatur bewegen, die mindestens eine Kategorie größer ist als du (nicht anhalten).' },
@@ -705,7 +705,7 @@ const DEFAULT_RACES = [
     name: 'Aasimar',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Eine weitere Sprache deiner Wahl'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 18 Meter (60 Fuß) weit sehen.' },
       { name: 'Celestische Resistenz', description: 'Du hast Resistenz gegen gleißenden Schaden und nekrotischen Schaden.' },
@@ -722,7 +722,7 @@ const DEFAULT_RACES = [
     name: 'Drachenblütiger',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Drachisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Drakonische Abstammung', description: 'Wähle einen drakonischen Vorfahren aus der Drachen-Tabelle. Dies bestimmt deine Odemwaffen-Schadensart und deine Schadensresistenz.' },
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 18 Meter (60 Fuß) weit sehen.' },
@@ -737,7 +737,7 @@ const DEFAULT_RACES = [
     name: 'Tiefling',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Infernalisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 18 Meter (60 Fuß) weit sehen.' },
       { name: 'Außerweltliche Präsenz', description: 'Du kennst den Zaubertrick Thaumaturgie (Thaumaturgy).' }
@@ -793,7 +793,7 @@ const DEFAULT_RACES = [
     name: 'Gnom',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Gnomisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 18 Meter (60 Fuß) weit sehen.' },
       { name: 'Gnomische Gerissenheit', description: 'Du hast Vorteil bei allen Rettungswürfen auf Intelligenz, Weisheit und Charisma.' }
@@ -833,7 +833,7 @@ const DEFAULT_RACES = [
     name: 'Ork',
     speed: 30,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Orkisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 36 Meter (120 Fuß) weit sehen.' },
       { name: 'Adrenalinrausch', description: 'Als Bonusaktion kannst du die Spurt-Aktion ausführen und erhältst temporäre Trefferpunkte in Höhe deines Übungsbonus. Diese Fähigkeit kannst du so oft wie dein Übungsbonus pro kurze oder lange Rast nutzen.' },
@@ -846,7 +846,7 @@ const DEFAULT_RACES = [
     name: 'Goliath',
     speed: 35,
     abilityBonuses: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
-    languages: ['Gemeinsprache', 'Riesisch'],
+    languages: ['Gemeinsprache', '2 Standardsprachen deiner Wahl'],
     traits: [
       { name: 'Kräftiger Körperbau', description: 'Du hast Vorteil bei allen Attributswürfen zum Beenden des Zustands Gepackt (Grappled). Zudem zählt deine Traglast für die nächsthöhere Größenkategorie.' },
       { name: 'Große Gestalt', description: 'Ab Stufe 5 kannst du deine Größe als Bonusaktion für 10 Minuten auf Groß ändern (sofern Platz vorhanden). Währenddessen hast du Vorteil bei Stärkewürfen und deine Bewegungsrate ist um 3 Meter (10 Fuß) erhöht (1x pro lange Rast).' }
@@ -2453,7 +2453,7 @@ const ALL_SKILLS = {
 function initializeDb() {
   // --- VERSIONED ONE-TIME MIGRATION TO D&D 2024 RULES ---
   const dbVersion = localStorage.getItem('dnd_db_version_2024');
-  const CURRENT_VERSION = '10';
+  const CURRENT_VERSION = '11';
 
   if (dbVersion !== CURRENT_VERSION) {
     // 1. Migrate Races

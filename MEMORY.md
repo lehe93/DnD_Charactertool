@@ -185,6 +185,12 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
   - **Herkunfts-Kennzeichnung:** Talent-Zauber werden mit ihrer Quelle und dem gewählten Zauberattribut gekennzeichnet (z. B. `[Talent: Schattenberührt, Attribut: INT]`).
 - **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
 
+#### 15. Sprachen-Auswahl nach D&D 2024 Regeln (S. 37)
+- **Formular-Erweiterung (index.html):** Zwei neue Dropdown-Auswahlfelder für *Standardsprache 1* und *Standardsprache 2* wurden in Schritt 6 (Abschluss) des Creators eingeführt, um dem Charakter bis zu zwei zusätzliche Sprachen der offiziellen D&D 2024 Standardsprachen-Tabelle mitzugeben.
+- **Daten-Modell & Synchronisierung (app.js):** `state.character.chosenLanguages` speichert die Auswahlen. Ein neuer Abschnitt „Sprachen“ im Live-Vorschau-Panel (Sidebar) aktualisiert sich reaktiv bei Eingaben.
+- **PDF-Ausdruck (app.js):** Die erlernten Sprachen werden im Block „Aussehen & Details“ des gedruckten Charakterblatts übersichtlich als `Sprachen: Gemeinsprache[, Elfisch, ...]` ausgewiesen.
+- **Betroffene Dateien**: [`index.html`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/index.html), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
+
 ---
 
 ### 03. Juni 2026

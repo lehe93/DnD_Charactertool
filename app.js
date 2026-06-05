@@ -38,7 +38,8 @@ let state = {
     electrum: 0,
     silver: 0,
     copper: 0,
-    feats: []
+    feats: [],
+    chosenLanguages: []
   },
   // Temporary wizard state
   statMethod: 'standard', // standard, pointbuy, roll
@@ -155,6 +156,8 @@ const dom = {
   charBackstory: document.getElementById('char-backstory'),
   charGender: document.getElementById('char-gender'),
   charHeight: document.getElementById('char-height'),
+  charLang1: document.getElementById('char-lang-1'),
+  charLang2: document.getElementById('char-lang-2'),
   charSizeCategory: document.getElementById('char-size-category'),
   btnExportPdf: document.getElementById('btn-export-pdf'),
   btnExportJson: document.getElementById('btn-export-json'),
@@ -286,7 +289,8 @@ function startNewCharacter() {
     copper: 0,
     gender: '',
     height: '',
-    feats: []
+    feats: [],
+    chosenLanguages: []
   };
 
   state.wizardStep = 1;
@@ -435,6 +439,7 @@ function loadCharacterIntoCreator(charId) {
   if (state.character.electrum === undefined) state.character.electrum = 0;
   if (state.character.silver === undefined) state.character.silver = 0;
   if (state.character.copper === undefined) state.character.copper = 0;
+  if (state.character.chosenLanguages === undefined) state.character.chosenLanguages = [];
 
   // Sanitize backgroundBonusChoice for backwards compatibility
   if (!state.character.backgroundBonusChoice) {
@@ -465,6 +470,8 @@ function loadCharacterIntoCreator(charId) {
   dom.charBackstory.value = state.character.backstory || '';
   if (dom.charGender) dom.charGender.value = state.character.gender || '';
   if (dom.charHeight) dom.charHeight.value = state.character.height || '';
+  if (dom.charLang1) dom.charLang1.value = state.character.chosenLanguages[0] || '';
+  if (dom.charLang2) dom.charLang2.value = state.character.chosenLanguages[1] || '';
   updateHeightSizeCategory();
 
   syncStatsInputsFromState();
@@ -567,6 +574,16 @@ function initWizardStepNavigation() {
     dom.charHeight.addEventListener('input', handleHeight);
     dom.charHeight.addEventListener('change', handleHeight);
   }
+
+  const handleLangs = () => {
+    state.character.chosenLanguages = [
+      dom.charLang1 ? dom.charLang1.value : '',
+      dom.charLang2 ? dom.charLang2.value : ''
+    ].filter(Boolean);
+    updateLivePreview();
+  };
+  if (dom.charLang1) dom.charLang1.addEventListener('change', handleLangs);
+  if (dom.charLang2) dom.charLang2.addEventListener('change', handleLangs);
 }
 
 function updateWizardProgress() {
@@ -727,6 +744,17 @@ function validateCurrentStep() {
       state.character.backstory = dom.charBackstory.value;
       state.character.gender = dom.charGender.value;
       state.character.height = dom.charHeight.value;
+      const lang1 = dom.charLang1 ? dom.charLang1.value : '';
+      const lang2 = dom.charLang2 ? dom.charLang2.value : '';
+      if (!lang1 || !lang2) {
+        alert('Bitte wähle zwei Standardsprachen aus!');
+        return false;
+      }
+      if (lang1 === lang2) {
+        alert('Bitte wähle zwei unterschiedliche Standardsprachen aus!');
+        return false;
+      }
+      state.character.chosenLanguages = [lang1, lang2];
       return true;
     default:
       return true;
@@ -2334,6 +2362,25 @@ function updateLivePreview() {
       dom.prevItemsList.appendChild(li);
     });
   }
+
+  // Languages preview
+  const prevLangsList = document.getElementById('prev-languages-list');
+  if (prevLangsList) {
+    prevLangsList.innerHTML = '';
+    const chosenLangs = state.character.chosenLanguages || [];
+    const allLangs = ['Gemeinsprache', ...chosenLangs];
+    if (features.some(f => f.name === 'Druidisch') && !allLangs.includes('Druidisch')) {
+      allLangs.push('Druidisch');
+    }
+    if (features.some(f => f.name === 'Diebessprache') && !allLangs.includes('Diebessprache')) {
+      allLangs.push('Diebessprache');
+    }
+    allLangs.forEach(lang => {
+      const li = document.createElement('li');
+      li.innerText = lang;
+      prevLangsList.appendChild(li);
+    });
+  }
 }
 
 // --- D&D FORMULAS HELPERS ---
@@ -2500,6 +2547,10 @@ function saveCharacterToVault() {
   state.character.backstory = dom.charBackstory.value;
   state.character.gender = dom.charGender.value;
   state.character.height = dom.charHeight.value;
+  state.character.chosenLanguages = [
+    dom.charLang1 ? dom.charLang1.value : '',
+    dom.charLang2 ? dom.charLang2.value : ''
+  ].filter(Boolean);
 
   db.saveCharacter(state.character);
   alert(`Charakter "${state.character.name}" erfolgreich im Tresor gespeichert!`);
@@ -2548,9 +2599,22 @@ function prepareAndPrintPdf() {
     }
     appearanceDetails += `Größe: ${char.height} cm (${sc})\n`;
   }
+  
+  const chosenLangs = char.chosenLanguages || [];
+  const allLangs = ['Gemeinsprache', ...chosenLangs];
+  if (cls && cls.features) {
+    cls.features.forEach(f => {
+      if (char.level >= f.level) {
+        if (f.name === 'Druidisch' && !allLangs.includes('Druidisch')) allLangs.push('Druidisch');
+        if (f.name === 'Diebessprache' && !allLangs.includes('Diebessprache')) allLangs.push('Diebessprache');
+      }
+    });
+  }
+  appearanceDetails += `Sprachen: ${allLangs.join(', ')}\n`;
+
   if (char.appearance) {
     appearanceDetails += char.appearance;
-  } else if (!char.gender && !char.height) {
+  } else if (!char.gender && !char.height && chosenLangs.length === 0) {
     appearanceDetails = 'Keine Beschreibung vorhanden.';
   }
 
