@@ -248,7 +248,9 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 ---
 
 ## 🚀 Zukünftige Aufgaben / Nächste Schritte
-* Hinzufügen weiterer Unterklassen-Fähigkeiten für Stufen > 3 bei Bedarf.
-* Performance-Optimierungen bei sehr großen Charakter-Bibliotheken.
+* [x] Hinzufügen aller Unterklassen-Fähigkeiten für Stufen > 3 (vollständig umgesetzt für alle 48 Unterklassen in v6).
+* [x] Vollständige Integration der 195 deutschen D&D 2024 Zaubersprüche und des dynamischen Auswahlsystems (vollständig umgesetzt in v8).
+* [x] Einschränkung der Talent-Zuweisung nach D&D 2024 Kategorien (vollständig umgesetzt).
 * Testen der neuen Geschlechts- und Körpergrößen-Features (inkl. dynamischer Größenkategorie und Ausdruck) im UI.
-* Hinzufügen weiterer Rassen/Klassen/Zaubersprüche bei Bedarf.
+* Performance-Optimierungen bei sehr großen Charakter-Bibliotheken (bei Bedarf).
+
