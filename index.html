@@ -230,18 +230,50 @@
 
                 <!-- Background Boni Distribution -->
                 <div class="bg-bonus-selector-box">
-                  <h4>Hintergrund-Boni verteilen (+2 und +1)</h4>
+                  <h4>Hintergrund-Boni verteilen</h4>
                   <p class="info-text" id="bg-bonus-eligible-text">Wähle zuerst einen Hintergrund im vorherigen Schritt.</p>
-                  <div class="bg-bonus-dropdowns-row">
-                    <div class="form-group">
+                  
+                  <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="select-bg-bonus-mode" style="font-weight:bold; color: var(--color-accent);">Bonus-Methode:</label>
+                    <select id="select-bg-bonus-mode" style="background-color: var(--color-bg-darker); border: 1px solid var(--color-border-accent); color: white; padding: 6px 12px; border-radius: var(--border-radius); font-weight: bold; width: 100%;">
+                      <option value="two_one" selected>Zwei Attribute: +2 auf eines, +1 auf das andere</option>
+                      <option value="three_ones">Drei Attribute: +1 auf drei verschiedene Attribute</option>
+                    </select>
+                  </div>
+
+                  <!-- Container for Mode: +2 and +1 -->
+                  <div class="bg-bonus-dropdowns-row" id="bg-bonus-mode-two-one" style="display: flex; gap: 20px;">
+                    <div class="form-group" style="flex: 1;">
                       <label for="select-bg-bonus-plus2">+2 Bonus auf:</label>
-                      <select id="select-bg-bonus-plus2">
+                      <select id="select-bg-bonus-plus2" style="width: 100%;">
                         <option value="">- Wählen -</option>
                       </select>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="flex: 1;">
                       <label for="select-bg-bonus-plus1">+1 Bonus auf:</label>
-                      <select id="select-bg-bonus-plus1">
+                      <select id="select-bg-bonus-plus1" style="width: 100%;">
+                        <option value="">- Wählen -</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Container for Mode: +1, +1, +1 -->
+                  <div class="bg-bonus-dropdowns-row" id="bg-bonus-mode-three-ones" style="display: none; gap: 15px;">
+                    <div class="form-group" style="flex: 1;">
+                      <label for="select-bg-bonus-plus1a">+1 Bonus A:</label>
+                      <select id="select-bg-bonus-plus1a" style="width: 100%;">
+                        <option value="">- Wählen -</option>
+                      </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                      <label for="select-bg-bonus-plus1b">+1 Bonus B:</label>
+                      <select id="select-bg-bonus-plus1b" style="width: 100%;">
+                        <option value="">- Wählen -</option>
+                      </select>
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                      <label for="select-bg-bonus-plus1c">+1 Bonus C:</label>
+                      <select id="select-bg-bonus-plus1c" style="width: 100%;">
                         <option value="">- Wählen -</option>
                       </select>
                     </div>
@@ -284,7 +316,7 @@
 
                   <!-- DEXTERITY -->
                   <div class="ability-row" data-ability="dex">
-                    <label><i class="fa-solid fa-person-running"></i> Geschicklichkeit (DEX)</label>
+                    <label><i class="fa-solid fa-person-running"></i> Geschicklichkeit (GES)</label>
                     <div class="base-input-cell">
                       <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-dex" value="10">
                       <select class="array-select-fallback" id="select-array-dex">
@@ -308,7 +340,7 @@
 
                   <!-- CONSTITUTION -->
                   <div class="ability-row" data-ability="con">
-                    <label><i class="fa-solid fa-heart"></i> Konstitution (CON)</label>
+                    <label><i class="fa-solid fa-heart"></i> Konstitution (KON)</label>
                     <div class="base-input-cell">
                       <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-con" value="10">
                       <select class="array-select-fallback" id="select-array-con">
@@ -356,7 +388,7 @@
 
                   <!-- WISDOM -->
                   <div class="ability-row" data-ability="wis">
-                    <label><i class="fa-solid fa-eye"></i> Weisheit (WIS)</label>
+                    <label><i class="fa-solid fa-eye"></i> Weisheit (WEI)</label>
                     <div class="base-input-cell">
                       <input type="number" min="8" max="20" class="base-stat-input" id="stat-base-wis" value="10">
                       <select class="array-select-fallback" id="select-array-wis">
@@ -434,6 +466,15 @@
                       <!-- Dynamic level 1 spells -->
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <!-- 4.4 FEATS (TALENTE) SECTION -->
+              <div id="feats-selection-section" style="margin-top: 30px; border-top: 1px solid var(--color-border); padding-top: 20px;">
+                <h4 class="section-subtitle" style="color: var(--color-accent);"><i class="fa-solid fa-medal"></i> Talente (Feats) wählen</h4>
+                <p class="info-text">Wähle deine Talente basierend auf deinem Volk, deiner Klasse und deiner Stufe.</p>
+                <div id="feats-selectors-container" style="display: flex; flex-direction: column; gap: 20px;">
+                  <!-- Dynamically generated selectors for feats -->
                 </div>
               </div>
             </div>
@@ -644,12 +685,12 @@
                 <span class="mod" id="prev-mod-str">+0</span>
               </div>
               <div class="stat-prev-box">
-                <span class="lbl">DEX</span>
+                <span class="lbl">GES</span>
                 <strong class="val" id="prev-val-dex">10</strong>
                 <span class="mod" id="prev-mod-dex">+0</span>
               </div>
               <div class="stat-prev-box">
-                <span class="lbl">CON</span>
+                <span class="lbl">KON</span>
                 <strong class="val" id="prev-val-con">10</strong>
                 <span class="mod" id="prev-mod-con">+0</span>
               </div>
@@ -659,7 +700,7 @@
                 <span class="mod" id="prev-mod-int">+0</span>
               </div>
               <div class="stat-prev-box">
-                <span class="lbl">WIS</span>
+                <span class="lbl">WEI</span>
                 <strong class="val" id="prev-val-wis">10</strong>
                 <span class="mod" id="prev-mod-wis">+0</span>
               </div>
@@ -727,6 +768,7 @@
           <button class="editor-tab-btn active" data-editor-target="edit-races">Völker verwalten</button>
           <button class="editor-tab-btn" data-editor-target="edit-classes">Klassen verwalten</button>
           <button class="editor-tab-btn" data-editor-target="edit-backgrounds">Hintergründe verwalten</button>
+          <button class="editor-tab-btn" data-editor-target="edit-feats">Talente verwalten</button>
           <button class="editor-tab-btn" data-editor-target="edit-spells">Zauber verwalten</button>
           <button class="editor-tab-btn" data-editor-target="edit-items">Ausrüstung verwalten</button>
         </div>
@@ -760,10 +802,10 @@
                   <select id="race-spellcasting-ability-input">
                     <option value="">Keines / Nicht zutreffend</option>
                     <option value="str">Stärke (STR)</option>
-                    <option value="dex">Geschicklichkeit (DEX)</option>
-                    <option value="con">Konstitution (CON)</option>
+                    <option value="dex">Geschicklichkeit (GES)</option>
+                    <option value="con">Konstitution (KON)</option>
                     <option value="int">Intelligenz (INT)</option>
-                    <option value="wis">Weisheit (WIS)</option>
+                    <option value="wis">Weisheit (WEI)</option>
                     <option value="cha">Charisma (CHA)</option>
                   </select>
                 </div>
@@ -837,10 +879,10 @@
                   <label>Rettungswurf-Übung (2 wählen)</label>
                   <div class="checkbox-row">
                     <label><input type="checkbox" name="class-save" value="str"> STR</label>
-                    <label><input type="checkbox" name="class-save" value="dex"> DEX</label>
-                    <label><input type="checkbox" name="class-save" value="con"> CON</label>
+                    <label><input type="checkbox" name="class-save" value="dex"> GES</label>
+                    <label><input type="checkbox" name="class-save" value="con"> KON</label>
                     <label><input type="checkbox" name="class-save" value="int"> INT</label>
-                    <label><input type="checkbox" name="class-save" value="wis"> WIS</label>
+                    <label><input type="checkbox" name="class-save" value="wis"> WEI</label>
                     <label><input type="checkbox" name="class-save" value="cha"> CHA</label>
                   </div>
                 </div>
@@ -858,7 +900,7 @@
                   <label for="class-spellcasting-ability">Zauberattribut</label>
                   <select id="class-spellcasting-ability">
                     <option value="int">Intelligenz (INT)</option>
-                    <option value="wis">Weisheit (WIS)</option>
+                    <option value="wis">Weisheit (WEI)</option>
                     <option value="cha">Charisma (CHA)</option>
                   </select>
                 </div>
@@ -905,10 +947,10 @@
                   <label>Erlaubte Boni-Attribute (3 wählen) *</label>
                   <div class="checkbox-row">
                     <label><input type="checkbox" name="bg-eligible-stat" value="str"> STR</label>
-                    <label><input type="checkbox" name="bg-eligible-stat" value="dex"> DEX</label>
-                    <label><input type="checkbox" name="bg-eligible-stat" value="con"> CON</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="dex"> GES</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="con"> KON</label>
                     <label><input type="checkbox" name="bg-eligible-stat" value="int"> INT</label>
-                    <label><input type="checkbox" name="bg-eligible-stat" value="wis"> WIS</label>
+                    <label><input type="checkbox" name="bg-eligible-stat" value="wis"> WEI</label>
                     <label><input type="checkbox" name="bg-eligible-stat" value="cha"> CHA</label>
                   </div>
                 </div>
@@ -920,6 +962,12 @@
                   </div>
                 </div>
 
+                <div class="form-group">
+                  <label for="bg-feat-select">Start-Talent (Datenbank-Referenz)</label>
+                  <select id="bg-feat-select">
+                    <option value="">- Benutzerdefiniertes Talent (Freitext unten) -</option>
+                  </select>
+                </div>
                 <div class="form-group">
                   <label for="bg-feat-name-input">Start-Talent (Feat) Name</label>
                   <input type="text" id="bg-feat-name-input" placeholder="z.B. Zähigkeit">
@@ -1044,6 +1092,74 @@
                 <h3>Registrierte Ausrüstung</h3>
                 <div class="custom-items-list" id="editor-items-list">
                   <!-- Equipment loaded here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: EDIT FEATS -->
+          <div class="editor-sub-pane" id="edit-feats">
+            <div class="editor-content-split">
+              <!-- Form to create/edit a feat -->
+              <form class="editor-form" id="form-add-feat">
+                <h3 id="form-feat-title">Neues Talent anlegen</h3>
+                <input type="hidden" id="edit-feat-id" value="">
+                
+                <div class="form-group">
+                  <label for="feat-name-input">Talentname *</label>
+                  <input type="text" id="feat-name-input" placeholder="z.B. Wachsam" required>
+                </div>
+                <div class="form-group">
+                  <label for="feat-category-input">Kategorie *</label>
+                  <select id="feat-category-input" required>
+                    <option value="Herkunft">Herkunftstalent</option>
+                    <option value="Allgemein" selected>Allgemeines Talent (Stufe 4+)</option>
+                    <option value="Kampfstil">Kampfstil-Talent</option>
+                    <option value="Epische Gabe">Epische Gabe (Stufe 19+)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="feat-prereq-input">Voraussetzungen</label>
+                  <input type="text" id="feat-prereq-input" placeholder="z.B. Stufe 4+, Geschicklichkeit 13+">
+                </div>
+                <div class="form-group">
+                  <label for="feat-stat-input">Attributs-Erhöhung</label>
+                  <select id="feat-stat-input">
+                    <option value="">Keine Attributserhöhung</option>
+                    <option value="any">Beliebig (+1 auf ein beliebiges Attribut)</option>
+                    <option value="asi">Attributswerterhöhung (+2 / +1/+1)</option>
+                    <option value="epic">Epische Gabe (+1 auf beliebiges Attribut, max 30)</option>
+                    <option value="str">Stärke (+1 STR)</option>
+                    <option value="dex">Geschicklichkeit (+1 GES)</option>
+                    <option value="con">Konstitution (+1 KON)</option>
+                    <option value="int">Intelligenz (+1 INT)</option>
+                    <option value="wis">Weisheit (+1 WEI)</option>
+                    <option value="cha">Charisma (+1 CHA)</option>
+                    <option value="str_or_dex">Stärke oder Geschicklichkeit (+1)</option>
+                    <option value="int_or_wis">Intelligenz oder Weisheit (+1)</option>
+                    <option value="str_dex_or_wis">Stärke, Geschicklichkeit oder Weisheit (+1)</option>
+                    <option value="dex_or_con">Geschicklichkeit oder Konstitution (+1)</option>
+                    <option value="dex_or_int">Geschicklichkeit oder Intelligenz (+1)</option>
+                    <option value="con_or_wis">Konstitution oder Weisheit (+1)</option>
+                    <option value="str_or_con">Stärke oder Konstitution (+1)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="feat-desc-input">Beschreibung / Vorzüge *</label>
+                  <textarea id="feat-desc-input" rows="4" placeholder="Beschreibe die Vorzüge des Talents..." required></textarea>
+                </div>
+
+                <div class="form-actions-row">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-feat">Talent hinzufügen</button>
+                  <button type="button" class="btn btn-secondary btn-cancel-edit" id="btn-cancel-feat" style="display:none;">Abbrechen</button>
+                </div>
+              </form>
+
+              <!-- List of feats -->
+              <div class="editor-list-pane">
+                <h3>Registrierte Talente</h3>
+                <div class="custom-items-list" id="editor-feats-list">
+                  <!-- Feats loaded here -->
                 </div>
               </div>
             </div>

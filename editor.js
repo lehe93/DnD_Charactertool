@@ -42,6 +42,7 @@ export function initDatabaseEditor(onDbChange) {
   setupBackgroundForm();
   setupSpellForm();
   setupItemForm();
+  setupFeatForm();
 
   // Setup DB Backup / Restore & Reset
   setupDbBackupRestoreAndReset();
@@ -54,6 +55,7 @@ export function renderEditorLists() {
   renderRacesList();
   renderClassesList();
   renderBackgroundsList();
+  renderFeatsList();
   renderSpellsList();
   renderItemsList();
 }
@@ -80,7 +82,7 @@ function renderDynamicFormCheckboxes() {
   const spellClassesContainer = document.getElementById('spell-classes-checkboxes');
   if (spellClassesContainer) {
     spellClassesContainer.innerHTML = '';
-    const classes = db.getClasses().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const classes = db.getClasses().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
     classes.forEach(cls => {
       spellClassesContainer.innerHTML += `
         <label><input type="checkbox" name="spell-class" value="${cls.id}"> ${cls.name}</label>
@@ -88,11 +90,38 @@ function renderDynamicFormCheckboxes() {
     });
   }
 
+  // 4. Background Feat Dropdown Select
+  const bgFeatSelect = document.getElementById('bg-feat-select');
+  if (bgFeatSelect) {
+    const currentVal = bgFeatSelect.value;
+    bgFeatSelect.innerHTML = '<option value="">- Benutzerdefiniertes Talent (Freitext unten) -</option>';
+    const feats = db.getFeats().filter(f => f.category === 'Herkunft').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+    feats.forEach(feat => {
+      bgFeatSelect.innerHTML += `<option value="${feat.id}">${feat.name}</option>`;
+    });
+    bgFeatSelect.value = currentVal;
+    
+    // Setup autofill on change
+    if (!bgFeatSelect.dataset.listenerAttached) {
+      bgFeatSelect.dataset.listenerAttached = 'true';
+      bgFeatSelect.addEventListener('change', () => {
+        const featId = bgFeatSelect.value;
+        if (featId) {
+          const feat = db.getFeats().find(f => f.id === featId);
+          if (feat) {
+            document.getElementById('bg-feat-name-input').value = feat.name;
+            document.getElementById('bg-feat-desc-input').value = feat.description;
+          }
+        }
+      });
+    }
+  }
+
   // 3. Race Spells Checkboxes
   const raceSpellsContainer = document.getElementById('race-spells-checkboxes');
   if (raceSpellsContainer) {
     raceSpellsContainer.innerHTML = '';
-    const spells = db.getSpells().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const spells = db.getSpells().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
     spells.forEach(spell => {
       const lvlText = spell.level === 0 ? 'Trick' : `Grad ${spell.level}`;
       raceSpellsContainer.innerHTML += `
@@ -135,6 +164,7 @@ function exitEditMode(type) {
       race: 'Neues Volk anlegen',
       class: 'Neue Klasse anlegen',
       background: 'Neuen Hintergrund anlegen',
+      feat: 'Neues Talent anlegen',
       spell: 'Neuen Zauberspruch anlegen',
       item: 'Neuen Ausrüstungsgegenstand anlegen'
     };
@@ -145,6 +175,7 @@ function exitEditMode(type) {
       race: 'Volk hinzufügen',
       class: 'Klasse hinzufügen',
       background: 'Hintergrund hinzufügen',
+      feat: 'Talent hinzufügen',
       spell: 'Zauber hinzufügen',
       item: 'Gegenstand hinzufügen'
     };
@@ -292,7 +323,7 @@ function createSubraceInputField(subraceObj = null) {
     spellRow.className = 'subrace-spell-row';
     spellRow.style.cssText = 'display: flex; gap: 10px; align-items: center;';
 
-    const allSpells = db.getSpells().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const allSpells = db.getSpells().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
     const optionsHtml = allSpells.map(s => `
       <option value="${s.id}" ${s.id === spellId ? 'selected' : ''}>${s.name} (Grad ${s.level})</option>
     `).join('');
@@ -455,7 +486,7 @@ function renderRacesList() {
   const container = document.getElementById('editor-races-list');
   if (!container) return;
 
-  const races = db.getRaces().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const races = db.getRaces().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   container.innerHTML = '';
 
   races.forEach(race => {
@@ -612,7 +643,7 @@ function renderClassesList() {
   const container = document.getElementById('editor-classes-list');
   if (!container) return;
 
-  const classes = db.getClasses().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const classes = db.getClasses().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   container.innerHTML = '';
 
   classes.forEach(cls => {
@@ -721,11 +752,13 @@ function setupBackgroundForm() {
 
     const featName = document.getElementById('bg-feat-name-input').value.trim() || 'Hintergrund-Talent';
     const featDesc = document.getElementById('bg-feat-desc-input').value.trim() || 'Beschreibung des Talents.';
+    const featId = document.getElementById('bg-feat-select').value;
 
     const bgData = {
       name,
       eligibleStats,
       skills,
+      featId,
       featName,
       featDesc,
       description
@@ -750,15 +783,18 @@ function renderBackgroundsList() {
   const container = document.getElementById('editor-backgrounds-list');
   if (!container) return;
 
-  const bgs = db.getBackgrounds().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const bgs = db.getBackgrounds().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   container.innerHTML = '';
 
   bgs.forEach(bg => {
     const card = document.createElement('div');
     card.className = 'editor-list-card';
     
-    const stats = bg.eligibleStats.map(s => s.toUpperCase()).join(', ');
-    const skills = bg.skills.map(s => {
+    const eligibleStats = bg.eligibleStats || [];
+    const stats = eligibleStats.map(s => s.toUpperCase()).join(', ');
+    
+    const bgSkills = bg.skills || [];
+    const skills = bgSkills.map(s => {
       const sk = db.getSkills()[s];
       return sk ? sk.name : s;
     }).join(', ');
@@ -768,9 +804,9 @@ function renderBackgroundsList() {
 
     card.innerHTML = `
       <div class="editor-list-card-details">
-        <h5>${bg.name} ${bg.isDefault ? '<span class="badge-default">Standard</span>' : ''}</h5>
+        <h5>${bg.name || 'Unbekannt'} ${bg.isDefault ? '<span class="badge-default">Standard</span>' : ''}</h5>
         <p>Boni aus: ${stats} | Skills: ${skills}</p>
-        <p style="font-size:0.75rem; color:var(--color-accent)">Talent: ${bg.featName}</p>
+        <p style="font-size:0.75rem; color:var(--color-accent)">Talent: ${bg.featName || 'Keines'}</p>
       </div>
       <div>
         ${editBtnHtml}
@@ -794,13 +830,16 @@ function renderBackgroundsList() {
         document.getElementById('bg-desc-input').value = item.description || '';
         document.getElementById('bg-feat-name-input').value = item.featName || '';
         document.getElementById('bg-feat-desc-input').value = item.featDesc || '';
+        document.getElementById('bg-feat-select').value = item.featId || '';
         
+        const eligibleStats = item.eligibleStats || [];
         document.querySelectorAll('input[name="bg-eligible-stat"]').forEach(cb => {
-          cb.checked = item.eligibleStats.includes(cb.value);
+          cb.checked = eligibleStats.includes(cb.value);
         });
 
+        const bgSkills = item.skills || [];
         document.querySelectorAll('input[name="bg-skill"]').forEach(cb => {
-          cb.checked = item.skills.includes(cb.value);
+          cb.checked = bgSkills.includes(cb.value);
         });
       }
     });
@@ -1077,4 +1116,106 @@ function setupDbBackupRestoreAndReset() {
       }
     });
   }
+}
+
+// --- FEATS SECTION ---
+function setupFeatForm() {
+  const form = document.getElementById('form-add-feat');
+  if (!form) return;
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const editId = document.getElementById('edit-feat-id').value;
+
+    const name = document.getElementById('feat-name-input').value.trim();
+    const category = document.getElementById('feat-category-input').value;
+    const prerequisites = document.getElementById('feat-prereq-input').value.trim();
+    const statIncrease = document.getElementById('feat-stat-input').value || null;
+    const description = document.getElementById('feat-desc-input').value.trim();
+
+    const featData = {
+      name,
+      category,
+      prerequisites,
+      statIncrease,
+      description
+    };
+
+    if (editId) {
+      featData.id = editId;
+      db.updateFeat(featData);
+      exitEditMode('feat');
+      alert(`Talent "${name}" erfolgreich aktualisiert!`);
+    } else {
+      db.addFeat(featData);
+      form.reset();
+    }
+
+    renderDynamicFormCheckboxes();
+    renderFeatsList();
+    notifyDbChange();
+  });
+}
+
+function renderFeatsList() {
+  const container = document.getElementById('editor-feats-list');
+  if (!container) return;
+
+  const feats = db.getFeats().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+  container.innerHTML = '';
+
+  feats.forEach(feat => {
+    const card = document.createElement('div');
+    card.className = 'editor-list-card';
+
+    const editBtnHtml = `<button class="btn-edit-db btn-edit-feat" data-id="${feat.id}"><i class="fa-solid fa-pen-to-square"></i> Bearbeiten</button>`;
+    const deleteBtnHtml = `<button class="btn btn-sm btn-danger-outline btn-delete-feat" data-id="${feat.id}"><i class="fa-solid fa-trash"></i></button>`;
+
+    let prereqText = feat.prerequisites ? ` | Vor.: ${feat.prerequisites}` : '';
+    let statText = feat.statIncrease ? ` | Bonus: ${feat.statIncrease.toUpperCase()}` : '';
+
+    card.innerHTML = `
+      <div class="editor-list-card-details">
+        <h5>${feat.name} ${feat.isDefault ? '<span class="badge-default">Standard</span>' : ''}</h5>
+        <p>Kategorie: ${feat.category}${prereqText}${statText}</p>
+        <p style="font-size:0.75rem; color:var(--color-text-muted); line-height:1.2; margin-top:4px;">${feat.description}</p>
+      </div>
+      <div>
+        ${editBtnHtml}
+        ${deleteBtnHtml}
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+
+  // Attach listeners
+  container.querySelectorAll('.btn-edit-feat').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      const item = db.getFeats().find(f => f.id === id);
+      if (item) {
+        exitEditMode('feat');
+        enterEditMode('feat', item);
+
+        document.getElementById('feat-name-input').value = item.name;
+        document.getElementById('feat-category-input').value = item.category;
+        document.getElementById('feat-prereq-input').value = item.prerequisites || '';
+        document.getElementById('feat-stat-input').value = item.statIncrease || '';
+        document.getElementById('feat-desc-input').value = item.description;
+      }
+    });
+  });
+
+  container.querySelectorAll('.btn-delete-feat').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-id');
+      if (confirm('Möchtest du dieses Talent wirklich löschen?')) {
+        db.deleteFeat(id);
+        renderDynamicFormCheckboxes();
+        renderFeatsList();
+        notifyDbChange();
+      }
+    });
+  });
 }

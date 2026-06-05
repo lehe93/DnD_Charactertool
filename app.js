@@ -1,5 +1,9 @@
 // app.js - D&D Character Creator and Vault Coordinator (6-Step Creator Order)
 
+window.addEventListener('error', (event) => {
+  alert(`JS-Fehler: ${event.message} in ${event.filename} bei Zeile ${event.lineno}`);
+});
+
 import { db } from './db.js';
 import { initDatabaseEditor, renderEditorLists } from './editor.js';
 
@@ -22,7 +26,7 @@ let state = {
     // Stats (Base values before background bonuses)
     baseStats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     // D&D 2024 Stat bonus assignments
-    backgroundBonusChoice: { plusTwo: '', plusOne: '' },
+    backgroundBonusChoice: { mode: 'two_one', plusTwo: '', plusOne: '', plusOneA: '', plusOneB: '', plusOneC: '' },
     // Array of chosen skill keys
     proficientSkills: [],
     // Array of chosen spell IDs
@@ -33,7 +37,8 @@ let state = {
     gold: 0,
     electrum: 0,
     silver: 0,
-    copper: 0
+    copper: 0,
+    feats: []
   },
   // Temporary wizard state
   statMethod: 'standard', // standard, pointbuy, roll
@@ -44,6 +49,50 @@ let state = {
 
 // Point Buy cost table
 const POINT_BUY_COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+
+// German attribute abbreviations
+const ABILITY_ABBREVIATIONS = { str: 'STR', dex: 'GES', con: 'KON', int: 'INT', wis: 'WEI', cha: 'CHA' };
+
+/**
+ * Calculates the total number of skill proficiency slots a character has,
+ * including base class choices and any bonus slots from class features / subclass features.
+ * Also returns the merged pool of allowed skill keys.
+ * @param {object} cls  - The class object from the DB
+ * @param {number} level - Character level
+ * @param {string} subclassId - Chosen subclass id (may be null)
+ * @returns {{ count: number, options: string[] }}  'any' options expand to all skill keys
+ */
+function calculateTotalSkillSlots(cls, level, subclassId) {
+  if (!cls) return { count: 2, options: [] };
+
+  let count = cls.skillChoices ? cls.skillChoices.count : 2;
+  let options = cls.skillChoices ? [...cls.skillChoices.options] : [];
+
+  const allSkillKeys = Object.keys(db.getSkills());
+
+  const processFeatureGrant = (feat) => {
+    if (!feat.grantSkills || feat.level > level) return;
+    count += feat.grantSkills.count;
+    if (feat.grantSkills.options === 'any' || feat.grantSkills.options === 'any_class_skill') {
+      // 'any_class_skill' = from the class skill list; 'any' = from any skill
+      const pool = feat.grantSkills.options === 'any' ? allSkillKeys : options;
+      pool.forEach(k => { if (!options.includes(k)) options.push(k); });
+    } else if (Array.isArray(feat.grantSkills.options)) {
+      feat.grantSkills.options.forEach(k => { if (!options.includes(k)) options.push(k); });
+    }
+  };
+
+  // Class features
+  if (cls.features) cls.features.forEach(processFeatureGrant);
+
+  // Subclass features (only if subclass chosen and level >= 3)
+  if (subclassId && cls.subclasses) {
+    const sub = cls.subclasses.find(s => s.id === subclassId);
+    if (sub && sub.features) sub.features.forEach(processFeatureGrant);
+  }
+
+  return { count, options };
+}
 
 // --- DOM ELEMENTS CACHE ---
 const dom = {
@@ -75,8 +124,14 @@ const dom = {
   rollResultsDisplay: document.getElementById('roll-results-display'),
 
   // Stats (Step 4) Background Boni Selectors
+  selectBgBonusMode: document.getElementById('select-bg-bonus-mode'),
+  bgBonusModeTwoOne: document.getElementById('bg-bonus-mode-two-one'),
+  bgBonusModeThreeOnes: document.getElementById('bg-bonus-mode-three-ones'),
   selectBgBonusPlus2: document.getElementById('select-bg-bonus-plus2'),
   selectBgBonusPlus1: document.getElementById('select-bg-bonus-plus1'),
+  selectBgBonusPlus1a: document.getElementById('select-bg-bonus-plus1a'),
+  selectBgBonusPlus1b: document.getElementById('select-bg-bonus-plus1b'),
+  selectBgBonusPlus1c: document.getElementById('select-bg-bonus-plus1c'),
   bgBonusEligibleText: document.getElementById('bg-bonus-eligible-text'),
   
   // Equipment (Step 5)
@@ -220,7 +275,7 @@ function startNewCharacter() {
     appearance: '',
     backstory: '',
     baseStats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
-    backgroundBonusChoice: { plusTwo: '', plusOne: '' },
+    backgroundBonusChoice: { mode: 'two_one', plusTwo: '', plusOne: '', plusOneA: '', plusOneB: '', plusOneC: '' },
     proficientSkills: [],
     selectedSpells: [],
     inventory: [],
@@ -230,7 +285,8 @@ function startNewCharacter() {
     silver: 0,
     copper: 0,
     gender: '',
-    height: ''
+    height: '',
+    feats: []
   };
 
   state.wizardStep = 1;
@@ -328,11 +384,11 @@ function renderLibrary() {
           <span class="char-card-stat-val">${totalStats.str} (${modStr})</span>
         </div>
         <div class="char-card-stat">
-          <span class="char-card-stat-lbl">DEX</span>
+          <span class="char-card-stat-lbl">GES</span>
           <span class="char-card-stat-val">${totalStats.dex} (${modDex})</span>
         </div>
         <div class="char-card-stat">
-          <span class="char-card-stat-lbl">CON</span>
+          <span class="char-card-stat-lbl">KON</span>
           <span class="char-card-stat-val">${totalStats.con} (${modCon})</span>
         </div>
       </div>
@@ -374,10 +430,25 @@ function loadCharacterIntoCreator(charId) {
 
   state.character = JSON.parse(JSON.stringify(char));
   if (state.character.platinum === undefined) state.character.platinum = 0;
+  if (state.character.feats === undefined) state.character.feats = [];
   if (state.character.gold === undefined) state.character.gold = 0;
   if (state.character.electrum === undefined) state.character.electrum = 0;
   if (state.character.silver === undefined) state.character.silver = 0;
   if (state.character.copper === undefined) state.character.copper = 0;
+
+  // Sanitize backgroundBonusChoice for backwards compatibility
+  if (!state.character.backgroundBonusChoice) {
+    state.character.backgroundBonusChoice = { mode: 'two_one', plusTwo: '', plusOne: '', plusOneA: '', plusOneB: '', plusOneC: '' };
+  } else {
+    if (!state.character.backgroundBonusChoice.mode) {
+      state.character.backgroundBonusChoice.mode = 'two_one';
+    }
+    if (state.character.backgroundBonusChoice.plusTwo === undefined) state.character.backgroundBonusChoice.plusTwo = '';
+    if (state.character.backgroundBonusChoice.plusOne === undefined) state.character.backgroundBonusChoice.plusOne = '';
+    if (state.character.backgroundBonusChoice.plusOneA === undefined) state.character.backgroundBonusChoice.plusOneA = '';
+    if (state.character.backgroundBonusChoice.plusOneB === undefined) state.character.backgroundBonusChoice.plusOneB = '';
+    if (state.character.backgroundBonusChoice.plusOneC === undefined) state.character.backgroundBonusChoice.plusOneC = '';
+  }
 
   // Populate UI
   dom.charName.value = state.character.name || '';
@@ -523,6 +594,7 @@ function updateWizardProgress() {
   if (state.wizardStep === 4) {
     setupBackgroundBonusSelectors();
     renderSkillsAndSpells();
+    renderFeatsSelector();
     syncStatsInputsFromState();
   } else if (state.wizardStep === 5) {
     renderEquipmentCatalog();
@@ -557,14 +629,30 @@ function validateCurrentStep() {
         return false;
       }
       return true;
-    case 4: // Zauber & Fähigkeiten (Stats, Skills, and Spells validation)
-      if (!state.character.backgroundBonusChoice.plusTwo || !state.character.backgroundBonusChoice.plusOne) {
-        alert('Bitte wähle deine Hintergrund-Attributsboni (+2 und +1) aus!');
-        return false;
-      }
-      if (state.character.backgroundBonusChoice.plusTwo === state.character.backgroundBonusChoice.plusOne) {
-        alert('Der +2 und +1 Boni müssen auf unterschiedliche Attribute verteilt werden!');
-        return false;
+    case 4:
+      // Validation of background bonus choice depending on mode
+      {
+        const choice = state.character.backgroundBonusChoice || { mode: 'two_one' };
+        const mode = choice.mode || 'two_one';
+        if (mode === 'three_ones') {
+          if (!choice.plusOneA || !choice.plusOneB || !choice.plusOneC) {
+            alert('Bitte wähle alle drei +1 Hintergrund-Attributsboni aus!');
+            return false;
+          }
+          if (choice.plusOneA === choice.plusOneB || choice.plusOneA === choice.plusOneC || choice.plusOneB === choice.plusOneC) {
+            alert('Die drei +1 Boni müssen auf unterschiedliche Attribute verteilt werden!');
+            return false;
+          }
+        } else {
+          if (!choice.plusTwo || !choice.plusOne) {
+            alert('Bitte wähle deine Hintergrund-Attributsboni (+2 und +1) aus!');
+            return false;
+          }
+          if (choice.plusTwo === choice.plusOne) {
+            alert('Der +2 und +1 Boni müssen auf unterschiedliche Attribute verteilt werden!');
+            return false;
+          }
+        }
       }
       if (state.statMethod === 'standard') {
         const baseVals = Object.values(state.character.baseStats);
@@ -581,9 +669,9 @@ function validateCurrentStep() {
 
       // Validate Skills selection
       const activeClass = db.getClasses().find(c => c.id === state.character.classId);
-      const neededCount = activeClass ? activeClass.skillChoices.count : 2;
+      const { count: neededCount } = calculateTotalSkillSlots(activeClass, state.character.level, state.character.subclassId);
       const bg = db.getBackgrounds().find(b => b.id === state.character.backgroundId);
-      const bgSkills = bg ? bg.skills : [];
+      const bgSkills = (bg && bg.skills) ? bg.skills : [];
       const manualChosenCount = state.character.proficientSkills.filter(s => !bgSkills.includes(s)).length;
 
       if (manualChosenCount !== neededCount) {
@@ -631,23 +719,28 @@ function renderClassCards() {
   const container = document.getElementById('class-cards-container');
   if (!container) return;
 
-  const classes = db.getClasses().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const classes = db.getClasses().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   container.innerHTML = '';
 
   classes.forEach(cls => {
     const card = document.createElement('div');
     card.className = `selection-card ${state.character.classId === cls.id ? 'selected' : ''}`;
     
-    const saves = cls.savingThrows.map(s => s.toUpperCase()).join(', ');
+    const savingThrows = cls.savingThrows || [];
+    const saves = savingThrows.map(s => ABILITY_ABBREVIATIONS[s.toLowerCase()] || s.toUpperCase()).join(', ');
+    
     const spellText = cls.isSpellcaster ? `<br><strong style="color:var(--color-accent)"><i class="fa-solid fa-wand-sparkles"></i> Zauberwirker</strong>` : '';
 
+    const armorProfs = cls.armorProficiencies || [];
+    const weaponProfs = cls.weaponProficiencies || [];
+
     card.innerHTML = `
-      <h4>${cls.name}</h4>
-      <div class="selection-card-bonuses">Trefferwürfel: W${cls.hitDie} ${spellText}</div>
+      <h4>${cls.name || 'Unbekannt'}</h4>
+      <div class="selection-card-bonuses">Trefferwürfel: W${cls.hitDie || 8} ${spellText}</div>
       <div class="selection-card-details">
         <p>Rettungswürfe: ${saves}</p>
-        <p>Rüstungen: ${cls.armorProficiencies.join(', ')}</p>
-        <p>Waffen: ${cls.weaponProficiencies.join(', ')}</p>
+        <p>Rüstungen: ${armorProfs.join(', ')}</p>
+        <p>Waffen: ${weaponProfs.join(', ')}</p>
       </div>
     `;
 
@@ -690,13 +783,20 @@ function renderSubclassCards(classObj) {
     card.className = `selection-card ${state.character.subclassId === sub.id ? 'selected' : ''}`;
     card.setAttribute('data-subclass-id', sub.id);
 
-    const traitsList = sub.features ? sub.features.map(f => `<li><strong>${f.name}:</strong> ${f.description}</li>`).join('') : '';
+    const charLevel = state.character.level || 1;
+    const sortedFeatures = sub.features ? [...sub.features].sort((a, b) => (a.level || 3) - (b.level || 3)) : [];
+    const traitsList = sortedFeatures.map(f => {
+      const fLvl = f.level || 3;
+      const reached = charLevel >= fLvl;
+      const badge = `<span style="display:inline-block;background:${reached ? 'var(--color-accent)' : 'var(--color-border)'};color:${reached ? '#000' : 'var(--color-text-muted)'};border-radius:4px;padding:1px 6px;font-size:0.65rem;font-weight:700;margin-right:5px;vertical-align:middle;">Lvl ${fLvl}</span>`;
+      return `<li style="opacity:${reached ? '1' : '0.45'};margin-bottom:4px;">${badge}<strong>${f.name}:</strong> ${f.description}</li>`;
+    }).join('');
 
     card.innerHTML = `
       <h4>${sub.name}</h4>
       <div class="selection-card-details" style="margin-top: 10px;">
         <p style="font-size:0.75rem; margin-bottom:5px; line-height:1.3; font-style:italic;">${sub.description || ''}</p>
-        <ul style="font-size:0.8rem; padding-left:15px; margin-top:5px;">${traitsList}</ul>
+        <ul style="font-size:0.8rem; padding-left:15px; margin-top:5px; list-style:none;">${traitsList}</ul>
       </div>
     `;
 
@@ -717,30 +817,33 @@ function renderBackgroundCards() {
   const container = document.getElementById('background-cards-container');
   if (!container) return;
 
-  const bgs = db.getBackgrounds().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const bgs = db.getBackgrounds().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   container.innerHTML = '';
 
   bgs.forEach(bg => {
     const card = document.createElement('div');
     card.className = `selection-card ${state.character.backgroundId === bg.id ? 'selected' : ''}`;
     
-    const statsStr = bg.eligibleStats.map(s => s.toUpperCase()).join(', ');
-    const skillsStr = bg.skills.map(s => db.getSkills()[s] ? db.getSkills()[s].name : s).join(', ');
+    const eligibleStats = bg.eligibleStats || [];
+    const statsStr = eligibleStats.map(s => ABILITY_ABBREVIATIONS[s.toLowerCase()] || s.toUpperCase()).join(', ');
+    
+    const skills = bg.skills || [];
+    const skillsStr = skills.map(s => db.getSkills()[s] ? db.getSkills()[s].name : s).join(', ');
 
     card.innerHTML = `
-      <h4>${bg.name}</h4>
+      <h4>${bg.name || 'Unbekannt'}</h4>
       <div class="selection-card-bonuses">Boni-Pool: ${statsStr}</div>
       <div class="selection-card-details">
         <p><strong>Fertigkeiten:</strong> ${skillsStr}</p>
-        <p><strong>Talent:</strong> ${bg.featName}</p>
+        <p><strong>Talent:</strong> ${bg.featName || 'Keines'}</p>
         <p style="font-size:0.75rem; margin-top:5px; line-height:1.3; font-style:italic;">${bg.description || ''}</p>
       </div>
     `;
 
     card.addEventListener('click', () => {
       if (state.character.backgroundId !== bg.id) {
-        state.character.backgroundBonusChoice = { plusTwo: '', plusOne: '' };
-        state.character.proficientSkills = [...bg.skills];
+        state.character.backgroundBonusChoice = { mode: 'two_one', plusTwo: '', plusOne: '', plusOneA: '', plusOneB: '', plusOneC: '' };
+        state.character.proficientSkills = bg.skills ? [...bg.skills] : [];
       }
       state.character.backgroundId = bg.id;
       renderBackgroundCards();
@@ -756,7 +859,7 @@ function renderRaceCards() {
   const container = document.getElementById('race-cards-container');
   if (!container) return;
 
-  const races = db.getRaces().sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const races = db.getRaces().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
   container.innerHTML = '';
 
   races.forEach(race => {
@@ -764,16 +867,19 @@ function renderRaceCards() {
     card.className = `selection-card ${state.character.raceId === race.id ? 'selected' : ''}`;
     card.setAttribute('data-race-id', race.id);
 
-    const traitsList = race.traits.map(t => `<li><strong>${t.name}:</strong> ${t.description}</li>`).join('');
+    const traits = race.traits || [];
+    const traitsList = traits.map(t => `<li><strong>${t.name || 'Merkmal'}:</strong> ${t.description || ''}</li>`).join('');
+
+    const languages = race.languages || [];
 
     card.innerHTML = `
-      <h4>${race.name}</h4>
+      <h4>${race.name || 'Unbekannt'}</h4>
       <div class="selection-card-bonuses" style="font-size: 0.75rem; color: var(--color-text-muted);">
         (Boni werden nach den 2024-Regeln durch den Hintergrund bestimmt)
       </div>
       <div class="selection-card-details" style="margin-top: 10px;">
-        <p>Geschwindigkeit: ${race.speed} Fuß</p>
-        <p>Sprachen: ${race.languages.join(', ')}</p>
+        <p>Geschwindigkeit: ${race.speed || 30} Fuß</p>
+        <p>Sprachen: ${languages.join(', ')}</p>
         <ul>${traitsList}</ul>
       </div>
     `;
@@ -813,10 +919,11 @@ function renderSubraceCards(race) {
     card.className = `selection-card ${state.character.subraceId === sub.id ? 'selected' : ''}`;
     card.setAttribute('data-subrace-id', sub.id);
 
-    const traitsList = sub.traits ? sub.traits.map(t => `<li><strong>${t.name}:</strong> ${t.description}</li>`).join('') : '';
+    const subTraits = sub.traits || [];
+    const traitsList = subTraits.map(t => `<li><strong>${t.name || 'Merkmal'}:</strong> ${t.description || ''}</li>`).join('');
 
     card.innerHTML = `
-      <h4>${sub.name}</h4>
+      <h4>${sub.name || 'Unbekannt'}</h4>
       <div class="selection-card-details" style="margin-top: 10px;">
         <p style="font-size: 0.8rem; color: var(--color-text-muted); font-style: italic; margin-bottom: 8px;">${sub.description || ''}</p>
         <ul style="margin-top: 5px; list-style: inside square;">${traitsList}</ul>
@@ -881,6 +988,37 @@ function initStatsStep() {
     });
   });
 
+  if (dom.selectBgBonusMode) {
+    dom.selectBgBonusMode.addEventListener('change', () => {
+      const mode = dom.selectBgBonusMode.value;
+      state.character.backgroundBonusChoice.mode = mode;
+      
+      // Clear previous values when switching mode
+      state.character.backgroundBonusChoice.plusTwo = '';
+      state.character.backgroundBonusChoice.plusOne = '';
+      state.character.backgroundBonusChoice.plusOneA = '';
+      state.character.backgroundBonusChoice.plusOneB = '';
+      state.character.backgroundBonusChoice.plusOneC = '';
+
+      if (dom.selectBgBonusPlus2) dom.selectBgBonusPlus2.value = '';
+      if (dom.selectBgBonusPlus1) dom.selectBgBonusPlus1.value = '';
+      if (dom.selectBgBonusPlus1a) dom.selectBgBonusPlus1a.value = '';
+      if (dom.selectBgBonusPlus1b) dom.selectBgBonusPlus1b.value = '';
+      if (dom.selectBgBonusPlus1c) dom.selectBgBonusPlus1c.value = '';
+
+      if (mode === 'three_ones') {
+        if (dom.bgBonusModeTwoOne) dom.bgBonusModeTwoOne.style.display = 'none';
+        if (dom.bgBonusModeThreeOnes) dom.bgBonusModeThreeOnes.style.display = 'flex';
+      } else {
+        if (dom.bgBonusModeTwoOne) dom.bgBonusModeTwoOne.style.display = 'flex';
+        if (dom.bgBonusModeThreeOnes) dom.bgBonusModeThreeOnes.style.display = 'none';
+      }
+
+      syncStatsInputsFromState();
+      updateLivePreview();
+    });
+  }
+
   dom.selectBgBonusPlus2.addEventListener('change', () => {
     state.character.backgroundBonusChoice.plusTwo = dom.selectBgBonusPlus2.value;
     syncStatsInputsFromState();
@@ -892,6 +1030,30 @@ function initStatsStep() {
     syncStatsInputsFromState();
     updateLivePreview();
   });
+
+  if (dom.selectBgBonusPlus1a) {
+    dom.selectBgBonusPlus1a.addEventListener('change', () => {
+      state.character.backgroundBonusChoice.plusOneA = dom.selectBgBonusPlus1a.value;
+      syncStatsInputsFromState();
+      updateLivePreview();
+    });
+  }
+
+  if (dom.selectBgBonusPlus1b) {
+    dom.selectBgBonusPlus1b.addEventListener('change', () => {
+      state.character.backgroundBonusChoice.plusOneB = dom.selectBgBonusPlus1b.value;
+      syncStatsInputsFromState();
+      updateLivePreview();
+    });
+  }
+
+  if (dom.selectBgBonusPlus1c) {
+    dom.selectBgBonusPlus1c.addEventListener('change', () => {
+      state.character.backgroundBonusChoice.plusOneC = dom.selectBgBonusPlus1c.value;
+      syncStatsInputsFromState();
+      updateLivePreview();
+    });
+  }
 
   initDragAndDrop();
 }
@@ -933,26 +1095,48 @@ function setupBackgroundBonusSelectors() {
   
   if (!bg) {
     dom.bgBonusEligibleText.innerText = 'Bitte wähle im vorherigen Schritt einen Hintergrund aus!';
-    dom.selectBgBonusPlus2.innerHTML = '<option value="">- Wählen -</option>';
-    dom.selectBgBonusPlus1.innerHTML = '<option value="">- Wählen -</option>';
+    if (dom.selectBgBonusPlus2) dom.selectBgBonusPlus2.innerHTML = '<option value="">- Wählen -</option>';
+    if (dom.selectBgBonusPlus1) dom.selectBgBonusPlus1.innerHTML = '<option value="">- Wählen -</option>';
+    if (dom.selectBgBonusPlus1a) dom.selectBgBonusPlus1a.innerHTML = '<option value="">- Wählen -</option>';
+    if (dom.selectBgBonusPlus1b) dom.selectBgBonusPlus1b.innerHTML = '<option value="">- Wählen -</option>';
+    if (dom.selectBgBonusPlus1c) dom.selectBgBonusPlus1c.innerHTML = '<option value="">- Wählen -</option>';
     return;
   }
 
-  const eligible = bg.eligibleStats;
+  const eligible = bg.eligibleStats || [];
   const translation = { str: 'Stärke', dex: 'Geschicklichkeit', con: 'Konstitution', int: 'Intelligenz', wis: 'Weisheit', cha: 'Charisma' };
   
-  dom.bgBonusEligibleText.innerHTML = `Wählbare Attribute für ${bg.name}: <strong>${eligible.map(s => translation[s]).join(', ')}</strong>`;
+  dom.bgBonusEligibleText.innerHTML = `Wählbare Attribute für ${bg.name || 'Hintergrund'}: <strong>${eligible.map(s => translation[s] || s).join(', ')}</strong>`;
 
   let options = '<option value="">- Wählen -</option>';
   eligible.forEach(stat => {
-    options += `<option value="${stat}">${translation[stat]} (${stat.toUpperCase()})</option>`;
+    options += `<option value="${stat}">${translation[stat] || stat} (${ABILITY_ABBREVIATIONS[stat.toLowerCase()] || stat.toUpperCase()})</option>`;
   });
 
-  dom.selectBgBonusPlus2.innerHTML = options;
-  dom.selectBgBonusPlus1.innerHTML = options;
+  if (dom.selectBgBonusPlus2) dom.selectBgBonusPlus2.innerHTML = options;
+  if (dom.selectBgBonusPlus1) dom.selectBgBonusPlus1.innerHTML = options;
+  if (dom.selectBgBonusPlus1a) dom.selectBgBonusPlus1a.innerHTML = options;
+  if (dom.selectBgBonusPlus1b) dom.selectBgBonusPlus1b.innerHTML = options;
+  if (dom.selectBgBonusPlus1c) dom.selectBgBonusPlus1c.innerHTML = options;
 
-  dom.selectBgBonusPlus2.value = state.character.backgroundBonusChoice.plusTwo || '';
-  dom.selectBgBonusPlus1.value = state.character.backgroundBonusChoice.plusOne || '';
+  const choice = state.character.backgroundBonusChoice || { mode: 'two_one' };
+  const mode = choice.mode || 'two_one';
+
+  if (dom.selectBgBonusMode) dom.selectBgBonusMode.value = mode;
+
+  if (mode === 'three_ones') {
+    if (dom.bgBonusModeTwoOne) dom.bgBonusModeTwoOne.style.display = 'none';
+    if (dom.bgBonusModeThreeOnes) dom.bgBonusModeThreeOnes.style.display = 'flex';
+  } else {
+    if (dom.bgBonusModeTwoOne) dom.bgBonusModeTwoOne.style.display = 'flex';
+    if (dom.bgBonusModeThreeOnes) dom.bgBonusModeThreeOnes.style.display = 'none';
+  }
+
+  if (dom.selectBgBonusPlus2) dom.selectBgBonusPlus2.value = choice.plusTwo || '';
+  if (dom.selectBgBonusPlus1) dom.selectBgBonusPlus1.value = choice.plusOne || '';
+  if (dom.selectBgBonusPlus1a) dom.selectBgBonusPlus1a.value = choice.plusOneA || '';
+  if (dom.selectBgBonusPlus1b) dom.selectBgBonusPlus1b.value = choice.plusOneB || '';
+  if (dom.selectBgBonusPlus1c) dom.selectBgBonusPlus1c.value = choice.plusOneC || '';
 }
 
 function handlePointBuyAdjust(ability, isPlus) {
@@ -1175,8 +1359,15 @@ function syncStatsInputsFromState() {
     }
 
     let bonus = 0;
-    if (choice.plusTwo === ability) bonus = 2;
-    else if (choice.plusOne === ability) bonus = 1;
+    const mode = choice.mode || 'two_one';
+    if (mode === 'three_ones') {
+      if (choice.plusOneA === ability) bonus += 1;
+      if (choice.plusOneB === ability) bonus += 1;
+      if (choice.plusOneC === ability) bonus += 1;
+    } else {
+      if (choice.plusTwo === ability) bonus = 2;
+      else if (choice.plusOne === ability) bonus = 1;
+    }
 
     const bonusDisplay = document.getElementById(`stat-racial-${ability}`);
     if (bonusDisplay) bonusDisplay.innerText = bonus > 0 ? `+${bonus}` : `+0`;
@@ -1219,15 +1410,21 @@ function renderSkillsCheckboxes() {
     return;
   }
 
-  const allowedSkills = selectedClass.skillChoices.options;
-  const maxChoiceCount = selectedClass.skillChoices.count;
-  const bgSkills = bg ? bg.skills : [];
+  const { count: maxChoiceCount, options: allowedSkills } = calculateTotalSkillSlots(
+    selectedClass,
+    state.character.level,
+    state.character.subclassId
+  );
+  const bgSkills = (bg && bg.skills) ? bg.skills : [];
   
   bgSkills.forEach(s => {
     if (!state.character.proficientSkills.includes(s)) {
       state.character.proficientSkills.push(s);
     }
   });
+
+  // Find which skills come purely from feature grants (not the base class list)
+  const baseClassOptions = selectedClass.skillChoices ? selectedClass.skillChoices.options : [];
 
   const classChosenSkills = state.character.proficientSkills.filter(s => !bgSkills.includes(s));
   countRemainingDisplay.innerText = Math.max(0, maxChoiceCount - classChosenSkills.length);
@@ -1238,6 +1435,7 @@ function renderSkillsCheckboxes() {
   Object.entries(skills).forEach(([skillKey, skillInfo]) => {
     const isBgSkill = bgSkills.includes(skillKey);
     const isClassSkill = allowedSkills.includes(skillKey);
+    const isFeatureGranted = isClassSkill && !baseClassOptions.includes(skillKey);
     
     if (!isBgSkill && !isClassSkill) return;
 
@@ -1245,11 +1443,13 @@ function renderSkillsCheckboxes() {
     const card = document.createElement('div');
     card.className = `skill-checkbox-card ${isChecked ? 'selected' : ''} ${isBgSkill ? 'locked' : ''}`;
     
+    const abilityAbbr = ABILITY_ABBREVIATIONS[skillInfo.ability.toLowerCase()] || skillInfo.ability.toUpperCase();
     card.innerHTML = `
       <input type="checkbox" id="skill-cb-${skillKey}" ${isChecked ? 'checked' : ''} ${isBgSkill ? 'disabled' : ''}>
       <span>${skillInfo.name}</span>
       ${isBgSkill ? '<span class="badge-default">Hintergrund</span>' : ''}
-      <span class="skill-ability-tag">${skillInfo.ability}</span>
+      ${isFeatureGranted && !isBgSkill ? '<span class="badge-default" style="background:var(--color-accent-dim,#4a3a7a);">Klassenmerkmal</span>' : ''}
+      <span class="skill-ability-tag">${abilityAbbr}</span>
     `;
 
     if (!isBgSkill) {
@@ -1263,7 +1463,7 @@ function renderSkillsCheckboxes() {
           const currentClassChosen = state.character.proficientSkills.filter(s => !bgSkills.includes(s));
           if (currentClassChosen.length >= maxChoiceCount) {
             checkbox.checked = false;
-            alert(`Deine Klasse erlaubt dir nur ${maxChoiceCount} Fertigkeiten auszuwählen!`);
+            alert(`Deine Klasse erlaubt dir insgesamt ${maxChoiceCount} Fertigkeiten auszuwählen!`);
             return;
           }
           state.character.proficientSkills.push(skillKey);
@@ -1441,7 +1641,9 @@ function renderEquipmentCatalog() {
   container.innerHTML = '';
 
   const filteredItems = items.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchQuery) || item.details.toLowerCase().includes(searchQuery);
+    const nameMatch = (item.name || '').toLowerCase().includes(searchQuery);
+    const detailsMatch = (item.details || '').toLowerCase().includes(searchQuery);
+    const matchesSearch = nameMatch || detailsMatch;
     const matchesCat = activeCat === 'all' || item.category === activeCat;
     return matchesSearch && matchesCat;
   });
@@ -1456,9 +1658,9 @@ function renderEquipmentCatalog() {
     card.className = 'eq-catalog-card';
     card.innerHTML = `
       <div class="eq-info">
-        <h5>${item.name} <span class="badge-default">${item.category}</span></h5>
-        <p class="eq-desc">${item.details}</p>
-        <p class="eq-meta">${item.weight} lbs</p>
+        <h5>${item.name || 'Unbekannt'} <span class="badge-default">${item.category || 'Gegenstand'}</span></h5>
+        <p class="eq-desc">${item.details || ''}</p>
+        <p class="eq-meta">${item.weight || 0} lbs</p>
       </div>
       <button class="btn-add-eq" data-id="${item.id}"><i class="fa-solid fa-plus"></i></button>
     `;
@@ -1589,7 +1791,7 @@ function updateLivePreview() {
   });
 
   const acVal = calculateAC(state.character.inventory, dexMod);
-  const hpVal = calculateHP(cls, totalStats.con, state.character.level, bg, race);
+  const hpVal = calculateHP(cls, totalStats.con, state.character.level, bg, race, state.character.feats);
   const profVal = calculateProficiency(state.character.level);
 
   dom.prevAc.innerText = acVal;
@@ -1612,7 +1814,7 @@ function updateLivePreview() {
       const totalSkillMod = abilityMod + profVal;
       
       const li = document.createElement('li');
-      li.innerHTML = `<strong>${skill.name}</strong> (${skill.ability.toUpperCase()}) <span style="float:right;">${getModSign(totalSkillMod)}</span>`;
+      li.innerHTML = `<strong>${skill.name}</strong> (${ABILITY_ABBREVIATIONS[skill.ability.toLowerCase()] || skill.ability.toUpperCase()}) <span style="float:right;">${getModSign(totalSkillMod)}</span>`;
       dom.prevSkillsList.appendChild(li);
     });
   }
@@ -1636,7 +1838,7 @@ function updateLivePreview() {
           spellsToShow.push({
             name: spell.name,
             level: spell.level,
-            origin: `${originName}${lvlText} (Attribut: ${ability.toUpperCase()})`
+            origin: `${originName}${lvlText} (Attribut: ${ABILITY_ABBREVIATIONS[ability.toLowerCase()] || ability.toUpperCase()})`
           });
         }
       }
@@ -1696,7 +1898,28 @@ function updateLivePreview() {
     });
   }
 
-  if (bg && bg.featName) {
+  // Add Feats from character feats array
+  if (state.character.feats && state.character.feats.length > 0) {
+    state.character.feats.forEach(f => {
+      if (!f.featId) return;
+      const feat = db.getFeats().find(item => item.id === f.featId);
+      if (feat) {
+        let details = feat.description;
+        if (feat.statIncrease) {
+          if (feat.statIncrease === 'asi') {
+            const ab1 = f.chosenAbility1 ? (ABILITY_ABBREVIATIONS[f.chosenAbility1.toLowerCase()] || f.chosenAbility1.toUpperCase()) : '';
+            const ab2 = f.chosenAbility2 ? (ABILITY_ABBREVIATIONS[f.chosenAbility2.toLowerCase()] || f.chosenAbility2.toUpperCase()) : '';
+            const bonusText = ab2 ? `(+1 ${ab1}, +1 ${ab2})` : `(+2 ${ab1})`;
+            details = `[${bonusText}] ${details}`;
+          } else if (f.chosenAbility) {
+            details = `[(+1 ${ABILITY_ABBREVIATIONS[f.chosenAbility.toLowerCase()] || f.chosenAbility.toUpperCase()})] ${details}`;
+          }
+        }
+        features.push({ origin: f.source || 'Talent', name: feat.name, desc: details });
+      }
+    });
+  } else if (bg && bg.featName) {
+    // Fallback for old characters
     features.push({ origin: `Hintergrund: ${bg.name}`, name: bg.featName, desc: bg.featDesc });
   }
 
@@ -1770,18 +1993,51 @@ function updateLivePreview() {
 
 // --- D&D FORMULAS HELPERS ---
 function calculateTotalStats(char) {
-  const choice = char.backgroundBonusChoice;
+  const choice = char.backgroundBonusChoice || { mode: 'two_one' };
+  const mode = choice.mode || 'two_one';
   const total = {};
   
   Object.keys(char.baseStats).forEach(stat => {
     const base = parseInt(char.baseStats[stat]) || 0;
     let bonus = 0;
     
-    if (choice.plusTwo === stat) bonus = 2;
-    else if (choice.plusOne === stat) bonus = 1;
+    if (mode === 'three_ones') {
+      if (choice.plusOneA === stat) bonus += 1;
+      if (choice.plusOneB === stat) bonus += 1;
+      if (choice.plusOneC === stat) bonus += 1;
+    } else {
+      if (choice.plusTwo === stat) bonus = 2;
+      else if (choice.plusOne === stat) bonus = 1;
+    }
     
     total[stat] = base + bonus;
   });
+
+  // Add Feat/Talent bonuses
+  if (char.feats && char.feats.length > 0) {
+    char.feats.forEach(f => {
+      if (!f.featId) return;
+      const feat = db.getFeats().find(item => item.id === f.featId);
+      if (!feat) return;
+
+      if (feat.statIncrease === 'asi') {
+        if (f.chosenAbility1) {
+          if (f.chosenAbility2) {
+            total[f.chosenAbility1] = (total[f.chosenAbility1] || 0) + 1;
+            total[f.chosenAbility2] = (total[f.chosenAbility2] || 0) + 1;
+          } else {
+            total[f.chosenAbility1] = (total[f.chosenAbility1] || 0) + 2;
+          }
+        }
+      } else if (feat.statIncrease) {
+        const statToInc = f.chosenAbility;
+        if (statToInc && total[statToInc] !== undefined) {
+          total[statToInc] += 1;
+        }
+      }
+    });
+  }
+
   return total;
 }
 
@@ -1814,7 +2070,7 @@ function updateHeightSizeCategory() {
   }
 }
 
-function calculateHP(classObj, conVal, level, backgroundObj, raceObj) {
+function calculateHP(classObj, conVal, level, backgroundObj, raceObj, feats = null) {
   const conMod = calculateMod(conVal);
   if (!classObj) return 8 + conMod;
   
@@ -1822,9 +2078,16 @@ function calculateHP(classObj, conVal, level, backgroundObj, raceObj) {
   const avgRoll = Math.floor(hitDie / 2) + 1;
   let hpTotal = hitDie + conMod + (level - 1) * (avgRoll + conMod);
   
-  if (backgroundObj && backgroundObj.featName && backgroundObj.featName.toLowerCase().includes('tough')) {
-    hpTotal += (level * 2);
-  } else if (backgroundObj && backgroundObj.featName && backgroundObj.featName.toLowerCase().includes('zähigkeit')) {
+  // Check if character has the Tough (Zäh) feat (either background, human bonus, or level-up)
+  let hasToughFeat = false;
+  const featsList = feats || (state && state.character && state.character.feats);
+  if (featsList && featsList.length > 0) {
+    hasToughFeat = featsList.some(f => f.featId === 'tough');
+  } else if (backgroundObj && backgroundObj.featName && (backgroundObj.featName.toLowerCase().includes('tough') || backgroundObj.featName.toLowerCase().includes('zäh'))) {
+    hasToughFeat = true;
+  }
+  
+  if (hasToughFeat) {
     hpTotal += (level * 2);
   }
 
@@ -1955,7 +2218,7 @@ function prepareAndPrintPdf() {
       <div class="print-row-item">
         <span class="print-dot ${isProf ? 'checked' : ''}"></span>
         <span class="print-row-val">${getModSign(mod)}</span>
-        <span class="print-row-lbl">${info.name} <span class="print-row-lbl-sub">(${info.ability.toUpperCase()})</span></span>
+        <span class="print-row-lbl">${info.name} <span class="print-row-lbl-sub">(${ABILITY_ABBREVIATIONS[info.ability.toLowerCase()] || info.ability.toUpperCase()})</span></span>
       </div>
     `;
   });
@@ -1987,7 +2250,26 @@ function prepareAndPrintPdf() {
       raceAndBgFeaturesHtml += `<li><strong>${t.name} (Untervolk: ${subrace.name}):</strong> ${t.description}</li>`;
     });
   }
-  if (bg.featName) {
+  if (char.feats && char.feats.length > 0) {
+    char.feats.forEach(f => {
+      if (!f.featId) return;
+      const feat = db.getFeats().find(item => item.id === f.featId);
+      if (feat) {
+        let details = feat.description;
+        if (feat.statIncrease) {
+          if (feat.statIncrease === 'asi') {
+            const ab1 = f.chosenAbility1 ? f.chosenAbility1.toUpperCase() : '';
+            const ab2 = f.chosenAbility2 ? f.chosenAbility2.toUpperCase() : '';
+            const bonusText = ab2 ? `(+1 ${ab1}, +1 ${ab2})` : `(+2 ${ab1})`;
+            details = `[${bonusText}] ${details}`;
+          } else if (f.chosenAbility) {
+            details = `[(+1 ${f.chosenAbility.toUpperCase()})] ${details}`;
+          }
+        }
+        raceAndBgFeaturesHtml += `<li><strong>${feat.name} (${f.source || 'Talent'}):</strong> ${details}</li>`;
+      }
+    });
+  } else if (bg.featName) {
     raceAndBgFeaturesHtml += `<li><strong>${bg.featName} (Hintergrund-Talent):</strong> ${bg.featDesc}</li>`;
   }
 
@@ -2031,7 +2313,7 @@ function prepareAndPrintPdf() {
             level: spell.level,
             school: spell.school,
             details: spell.details,
-            origin: `Volkszauber: ${originName}${lvlText}, Attribut: ${ability.toUpperCase()}`
+            origin: `Volkszauber: ${originName}${lvlText}, Attribut: ${ABILITY_ABBREVIATIONS[ability.toLowerCase()] || ability.toUpperCase()}`
           });
         }
       }
@@ -2128,7 +2410,7 @@ function prepareAndPrintPdf() {
             const mod = calculateMod(score);
             return `
               <div class="print-ability-card">
-                <label>${key.toUpperCase()}</label>
+                <label>${ABILITY_ABBREVIATIONS[key.toLowerCase()] || key.toUpperCase()}</label>
                 <div class="print-ability-score">${score}</div>
                 <div class="print-ability-mod">${getModSign(mod)}</div>
               </div>
@@ -2178,7 +2460,7 @@ function prepareAndPrintPdf() {
           <div class="print-combat-summary" style="grid-template-columns: 1fr;">
             <div class="print-combat-box" style="padding: 6px;">
               <label>Maximale Trefferpunkte (HP Max)</label>
-              <span>${calculateHP(cls, totalStats.con, char.level, bg, race)}</span>
+              <span>${calculateHP(cls, totalStats.con, char.level, bg, race, char.feats)}</span>
             </div>
           </div>
 
@@ -2262,4 +2544,284 @@ function initExports() {
   dom.btnExportJson.addEventListener('click', exportCharacterJson);
   dom.btnExportPdf.addEventListener('click', prepareAndPrintPdf);
   dom.btnSaveToVault.addEventListener('click', saveCharacterToVault);
+}
+
+// --- D&D 2024 FEAT SELECTORS GENERATOR ---
+function cleanupFeats(char) {
+  if (!char.feats) {
+    char.feats = [];
+  }
+
+  // Force seed background feat if missing
+  if (char.backgroundId && !char.feats.some(f => f.slotId === 'background')) {
+    const bg = db.getBackgrounds().find(b => b.id === char.backgroundId);
+    if (bg) {
+      char.feats.push({
+        slotId: 'background',
+        featId: bg.featId || '',
+        source: `Hintergrund: ${bg.name}`
+      });
+    }
+  }
+
+  const race = db.getRaces().find(r => r.id === char.raceId);
+  const level = char.level || 1;
+
+  const validSlots = new Set();
+
+  if (char.backgroundId) {
+    validSlots.add('background');
+  }
+  if (char.raceId === 'human') {
+    validSlots.add('human_bonus');
+  }
+
+  const hasFightingStyle = 
+    (char.classId === 'fighter' && level >= 1) ||
+    (char.classId === 'paladin' && level >= 2) ||
+    (char.classId === 'ranger' && level >= 2);
+  
+  if (hasFightingStyle) {
+    validSlots.add('fighting_style');
+  }
+
+  if (level >= 4) validSlots.add('level_4');
+  if (level >= 8) validSlots.add('level_8');
+  if (level >= 12) validSlots.add('level_12');
+  if (level >= 16) validSlots.add('level_16');
+  if (level >= 19) validSlots.add('level_19');
+
+  if (char.classId === 'fighter') {
+    if (level >= 6) validSlots.add('level_6');
+    if (level >= 14) validSlots.add('level_14');
+  }
+  if (char.classId === 'rogue' || char.classId === 'schurke') {
+    if (level >= 10) validSlots.add('level_10');
+  }
+
+  char.feats = char.feats.filter(f => validSlots.has(f.slotId));
+}
+
+function getSlotLabel(slotId) {
+  if (slotId === 'background') return 'Hintergrund-Talent';
+  if (slotId === 'human_bonus') return 'Mensch Bonus-Talent (Volks-Eigenschaft)';
+  if (slotId === 'fighting_style') return 'Kampfstil-Talent (Klasse)';
+  const match = slotId.match(/^level_(\d+)$/);
+  if (match) {
+    if (match[1] === '19') return 'Epische Gabe (Stufe 19)';
+    return `Talent (Stufe ${match[1]})`;
+  }
+  return 'Talent';
+}
+
+function getSlotCategoryFilter(slotId) {
+  if (slotId === 'background') return 'Herkunft';
+  if (slotId === 'human_bonus') return 'Herkunft';
+  if (slotId === 'fighting_style') return 'Kampfstil';
+  if (slotId === 'level_19') return 'Epische Gabe';
+  return 'Allgemein_Or_Herkunft';
+}
+
+function renderFeatsSelector() {
+  const container = document.getElementById('feats-selectors-container');
+  if (!container) return;
+
+  cleanupFeats(state.character);
+
+  container.innerHTML = '';
+
+  const activeSlots = [];
+  
+  if (state.character.backgroundId) activeSlots.push('background');
+  if (state.character.raceId === 'human') activeSlots.push('human_bonus');
+  
+  const level = state.character.level || 1;
+  const hasFightingStyle = 
+    (state.character.classId === 'fighter' && level >= 1) ||
+    (state.character.classId === 'paladin' && level >= 2) ||
+    (state.character.classId === 'ranger' && level >= 2);
+    
+  if (hasFightingStyle) activeSlots.push('fighting_style');
+
+  if (level >= 4) activeSlots.push('level_4');
+  if (state.character.classId === 'fighter' && level >= 6) activeSlots.push('level_6');
+  if (level >= 8) activeSlots.push('level_8');
+  if ((state.character.classId === 'rogue' || state.character.classId === 'schurke') && level >= 10) activeSlots.push('level_10');
+  if (level >= 12) activeSlots.push('level_12');
+  if (state.character.classId === 'fighter' && level >= 14) activeSlots.push('level_14');
+  if (level >= 16) activeSlots.push('level_16');
+  if (level >= 19) activeSlots.push('level_19');
+
+  if (activeSlots.length === 0) {
+    container.innerHTML = '<p class="info-text" style="font-style:italic;">Keine Talentslots verfügbar.</p>';
+    return;
+  }
+
+  const allFeats = db.getFeats();
+
+  activeSlots.forEach(slotId => {
+    const slotCard = document.createElement('div');
+    slotCard.className = 'feat-slot-row';
+    slotCard.style.cssText = 'background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 15px 20px; display: flex; flex-direction: column; gap: 10px; transition: border var(--transition-fast);';
+
+    let featEntry = state.character.feats.find(f => f.slotId === slotId);
+    if (!featEntry) {
+      featEntry = { slotId, featId: '', source: getSlotLabel(slotId) };
+      state.character.feats.push(featEntry);
+    }
+
+    // Filter feats list
+    const filterType = getSlotCategoryFilter(slotId);
+    let eligibleFeats = [];
+    if (filterType === 'Herkunft') {
+      eligibleFeats = allFeats.filter(f => f.category === 'Herkunft');
+    } else if (filterType === 'Kampfstil') {
+      eligibleFeats = allFeats.filter(f => f.category === 'Kampfstil');
+    } else if (filterType === 'Epische Gabe') {
+      eligibleFeats = allFeats.filter(f => f.category === 'Epische Gabe');
+    } else {
+      // General + Origin feats allowed at Level 4+
+      eligibleFeats = allFeats.filter(f => f.category === 'Allgemein' || f.category === 'Herkunft');
+    }
+
+    eligibleFeats.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+    const bg = db.getBackgrounds().find(b => b.id === state.character.backgroundId);
+    const bgFeatId = bg ? bg.featId : '';
+
+    // If background slot and it has a fixed featId, we disable selection
+    let isLockedBgFeat = (slotId === 'background' && bgFeatId);
+    if (isLockedBgFeat && featEntry.featId !== bgFeatId) {
+      featEntry.featId = bgFeatId;
+    }
+
+    const optionsHtml = eligibleFeats.map(f => `
+      <option value="${f.id}" ${f.id === featEntry.featId ? 'selected' : ''}>${f.name} (${f.category})</option>
+    `).join('');
+
+    slotCard.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <strong style="color: var(--color-accent); font-family: var(--font-sans); font-size: 0.95rem; text-transform: uppercase;">${getSlotLabel(slotId)}</strong>
+        <div style="display: flex; gap: 10px; align-items: center;" class="feat-selectors-row">
+          <select class="creator-feat-select" data-slot="${slotId}" ${isLockedBgFeat ? 'disabled' : ''} style="background-color: var(--color-bg-darker); border: 1px solid var(--color-border-accent); color: white; padding: 6px 12px; border-radius: var(--border-radius); font-weight: 500;">
+            <option value="">- Talent wählen -</option>
+            ${optionsHtml}
+          </select>
+          <div class="feat-bonus-container" style="display: inline-flex; gap: 10px;"></div>
+        </div>
+      </div>
+      <p class="feat-description-preview" style="font-size: 0.8rem; color: var(--color-text-muted); margin: 0; line-height: 1.3; font-style: italic;">
+        Wähle ein Talent, um dessen Beschreibung zu sehen.
+      </p>
+    `;
+
+    const select = slotCard.querySelector('.creator-feat-select');
+    const descPreview = slotCard.querySelector('.feat-description-preview');
+    const bonusContainer = slotCard.querySelector('.feat-bonus-container');
+
+    const updateDescriptionAndBonus = (fId) => {
+      if (!fId) {
+        descPreview.innerText = 'Wähle ein Talent, um dessen Beschreibung zu sehen.';
+        bonusContainer.innerHTML = '';
+        slotCard.style.borderColor = 'var(--color-border)';
+        return;
+      }
+
+      const feat = allFeats.find(f => f.id === fId);
+      if (feat) {
+        descPreview.innerHTML = `<strong>Voraussetzungen:</strong> ${feat.prerequisites || 'Keine'} <br> ${feat.description}`;
+        slotCard.style.borderColor = 'var(--color-border-accent)';
+        renderFeatBonusControls(feat, featEntry, bonusContainer);
+      }
+    };
+
+    updateDescriptionAndBonus(featEntry.featId);
+
+    select.addEventListener('change', () => {
+      featEntry.featId = select.value;
+      // Clear previous bonuses when feat changes
+      delete featEntry.chosenAbility;
+      delete featEntry.chosenAbility1;
+      delete featEntry.chosenAbility2;
+
+      updateDescriptionAndBonus(featEntry.featId);
+      updateLivePreview();
+    });
+
+    container.appendChild(slotCard);
+  });
+}
+
+function renderFeatBonusControls(feat, featEntry, container) {
+  container.innerHTML = '';
+  if (!feat.statIncrease) return;
+
+  const mapping = {
+    str: 'Stärke (STR)',
+    dex: 'Geschicklichkeit (GES)',
+    con: 'Konstitution (KON)',
+    int: 'Intelligenz (INT)',
+    wis: 'Weisheit (WEI)',
+    cha: 'Charisma (CHA)'
+  };
+
+  const createSelectHtml = (options, currentVal, className, label = 'Bonus-Stat (+1)') => {
+    const opts = options.map(opt => `
+      <option value="${opt}" ${opt === currentVal ? 'selected' : ''}>${mapping[opt] || opt}</option>
+    `).join('');
+    return `
+      <select class="${className}" style="background-color: var(--color-bg-darker); border: 1px solid var(--color-accent); color: var(--color-accent); padding: 5px 10px; border-radius: var(--border-radius); font-size: 0.8rem; font-weight: bold;">
+        <option value="">- ${label} -</option>
+        ${opts}
+      </select>
+    `;
+  };
+
+  const getOptionsForType = (type) => {
+    if (type === 'any' || type === 'epic') return ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+    if (type === 'str_or_dex') return ['str', 'dex'];
+    if (type === 'int_or_wis') return ['int', 'wis'];
+    if (type === 'str_dex_or_wis') return ['str', 'dex', 'wis'];
+    if (type === 'dex_or_con') return ['dex', 'con'];
+    if (type === 'dex_or_int') return ['dex', 'int'];
+    if (type === 'con_or_wis') return ['con', 'wis'];
+    if (type === 'str_or_con') return ['str', 'con'];
+    return [];
+  };
+
+  // 1. ASI (+2 to one, or +1 to two)
+  if (feat.statIncrease === 'asi') {
+    container.innerHTML = `
+      ${createSelectHtml(['str', 'dex', 'con', 'int', 'wis', 'cha'], featEntry.chosenAbility1 || '', 'asi-ability-1', 'Attribut 1')}
+      ${createSelectHtml(['str', 'dex', 'con', 'int', 'wis', 'cha'], featEntry.chosenAbility2 || '', 'asi-ability-2', 'Attribut 2 (+1, opt.)')}
+    `;
+    const sel1 = container.querySelector('.asi-ability-1');
+    const sel2 = container.querySelector('.asi-ability-2');
+
+    const handleChange = () => {
+      featEntry.chosenAbility1 = sel1.value;
+      featEntry.chosenAbility2 = sel2.value || undefined;
+      updateLivePreview();
+    };
+
+    sel1.addEventListener('change', handleChange);
+    sel2.addEventListener('change', handleChange);
+  }
+  // 2. Specific single stat (e.g. con, str)
+  else if (feat.statIncrease in mapping) {
+    // Apply automatically
+    featEntry.chosenAbility = feat.statIncrease;
+  }
+  // 3. Selection of stats (+1 to chosen)
+  else {
+    const options = getOptionsForType(feat.statIncrease);
+    if (options.length > 0) {
+      container.innerHTML = createSelectHtml(options, featEntry.chosenAbility || '', 'feat-ability-choice');
+      const sel = container.querySelector('.feat-ability-choice');
+      sel.addEventListener('change', () => {
+        featEntry.chosenAbility = sel.value;
+        updateLivePreview();
+      });
+    }
+  }
 }

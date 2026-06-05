@@ -82,7 +82,60 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 - **Echtzeit-Synchronisierung & PDF-Druck**: Die Unterklasse wird in der Bibliothek, in der Live-Vorschau und im PDF-Header angezeigt. Unterklassen-Features werden dynamisch in die Live-Vorschau und auf Seite 2 des gedruckten PDF-Druckbogens geladen.
 - **Schutz vor Datenverlust**: Im DB-Editor wurde das Absenden des Klassen-Formulars so überarbeitet, dass beim Speichern einer existierenden Klasse die zugehörigen Unterklassen sowie alle Features ab Stufe 2 und benutzerdefinierte Ausrüstungseinstellungen nicht überschrieben werden.
 
+#### 8. Talente- und Feats-System Integration (D&D 2024 Regeln)
+- **Datenbank-Erweiterung & Migration v5**: Wir haben alle 73 deutschen Talente (Feats) aus Kapitel 5 (Kapitel 5, S. 199–211) der D&D 2024-Edition in `db.js` als Seed-Array `DEFAULT_FEATS` hinterlegt. Die Version wurde auf `'5'` angehoben (aufgrund fehlender `name`-Felder in den Standard-Hintergründen der Version 4, was zur Anzeige von „Unbekannt“ geführt hatte), um diese automatisch in `localStorage` einzupflegen. Die 16 Hintergründe wurden über `featId` mit ihren jeweiligen Standard-Talenten verknüpft und deren Namen vollständig wiederhergestellt.
+- **CRUD für Talente**: CRUD-Methoden (`getFeats`, `addFeat`, `updateFeat`, `deleteFeat`) wurden in `db` ergänzt. Ein neuer Tab „Talente verwalten“ wurde im Einstellungs-Editor hinzugefügt, und der Hintergrund-Editor befüllt Name/Beschreibung nun über ein Dropdown der verfügbaren Herkunftstalente aus der DB.
+- **Dynamische Talent-Auswahl (Schritt 4)**: Schritt 4 im Charakter-Creator wurde um den Abschnitt „Talente (Feats) wählen“ erweitert, der alle berechtigten Talent-Slots dynamisch berechnet (Start-Talent des Hintergrunds, freies Herkunftstalent für Menschen, Kampfstil-Talente für Kämpfer/Paladine/Waldläufer ab bestimmten Stufen, sowie Stufenaufstiegs-Slots auf den Stufen 4, 8, 12, 16, 19 und klassenspezifische Zusatz-Slots für Kämpfer/Schurken).
+- **Attribute- und HP-Boni (ASI, Half-Feats, Zäh)**: Wenn ein gewähltes Talent Attributboni gewährt (z. B. ASI oder Halb-Talente wie *Athlet*), wird reaktiv ein Dropdown für die Verteilung des +1 Bausatzes (+2 bzw. +1/+1 für ASI) angezeigt. Diese Werte fließen dynamisch in `calculateTotalStats()` ein. Trefferpunkte-Boni durch das Talent *Zäh* (+2 HP pro Level) und Zwergische Zähigkeit (+1 HP pro Level) werden in `calculateHP()` verrechnet, und eine `cleanupFeats()` Bereinigung wirft abgelaufene Talente bei Level-Downs oder Klassenwechseln automatisch ab. Zudem wurden die Hintergrund-Attributsboni um die D&D 2024-Alternative erweitert: Der Benutzer kann nun wählen, ob er zwei Attribute um +2 und +1 erhöhen will, oder drei verschiedene Attribute um jeweils +1. Die Benutzeroberfläche passt sich reaktiv an und validiert die Eingaben (Eindeutigkeit).
+- **PDF-Export & Live-Preview**: Erlernte Talente werden mit Name, Quelle und Details formatiert in der Live-Vorschau-Sidebar sowie auf dem PDF-Druckbogen ausgegeben. Die neue Hintergrund-Boni-Auswahl (+1/+1/+1) fließt nahtlos in die Live-Werte und den PDF-Export ein.
+- **Fehlerbehebung für Legacy-Profile (Absturzsicherung)**: Wir haben Sicherheitsprüfungen (`|| []`, `(bg && bg.skills)` und robustere Sortierungen mit Fallback `a.name || ''`) in alle rendering-, editierungs- und sortierungsbezogenen Aufrufe in `app.js` und `editor.js` eingebaut (behebt den Fehler, dass Schritt 2 blockiert, da unvollständige Hintergründe/Objekte beim Aufruf von `localeCompare` im `.sort()` die JS-Ausführung zum Absturz brachten).
+- **Behebung des Schritt 5 & 6 Layout-Bugs**: Ein nicht geschlossener `div`-Tag in der Zauberauswahl (`#spellcasting-section`) wurde behoben. Dieser führte dazu, dass die Ausrüstungsauswahl (Schritt 5), die Abschlussdaten (Schritt 6) und die Live-Vorschau fälschlicherweise in Schritt 4 verschachtelt wurden. Da Schritt 4 bei Nicht-Zauberkundigen ausgeblendet wird, wurden auch alle nachfolgenden Schritte verdeckt und nur noch die Live-Vorschau im Workspace angezeigt. Dies wurde durch das Einfügen des schließenden Tags vollständig behoben.
+- **Bereinigung von doppelten Talenten**: Da den vordefinierten Talenten (`DEFAULT_FEATS`) das Attribut `isDefault: true` fehlte, wurden sie beim Migrieren als benutzerdefinierte Einträge eingestuft und verdoppelt im `localStorage` gespeichert. Dies wurde gelöst, indem `isDefault: true` in der Migration gemappt wird und eine automatische Bereinigungsroutine (Deduplizierung nach IDs) in `initializeDb()` integriert wurde, die beim App-Laden Duplikate selbsttätig filtert und den Speicher bereinigt.
+
+#### 9. Deutsche Attribut-Abkürzungen durchgängig (STR, GES, KON, INT, WEI, CHA)
+- **Ziel:** Alle sichtbaren Attribut-Kürzel wurden von englisch (DEX, CON, WIS) auf die deutschen Pendants (GES, KON, WEI) umgestellt. STR, INT und CHA bleiben identisch.
+- **Globale Übersetzungstabelle:** In `app.js` wurde `const ABILITY_ABBREVIATIONS = { str: 'STR', dex: 'GES', con: 'KON', int: 'INT', wis: 'WEI', cha: 'CHA' }` als einzige Wahrheitsquelle angelegt.
+- **PDF-Ausgabe:** Die Attribut-Score-Karten, Rettungswurf-Labels, Fertigkeits-Tags und Zauberer-Attribute im PDF-Druckbogen nutzen `ABILITY_ABBREVIATIONS[key]`.
+- **Live-Vorschau (Sidebar):** Die 6 Stat-Boxen im Preview-Grid zeigen nun GES, KON, WEI statt DEX, CON, WIS.
+- **Charakter-Bibliothek:** Charakterkarten in der Bibliothek (Vault) zeigen GES und KON statt DEX und CON.
+- **Creator (Schritt 3 – Attribute):** Die Zeilenbeschriftungen der Attributs-Eingabefelder wurden zu „Geschicklichkeit (GES)", „Konstitution (KON)" und „Weisheit (WEI)" geändert.
+- **Datenbank-Editor:** Alle sichtbaren Abkürzungen in Checkboxen (Rettungswürfe, Boni-Attribute), Dropdowns (Zauberattribut, Feat-Attributserhöhung) und Mapping-Tabellen wurden ebenfalls angepasst.
+- **Interne Keys unverändert:** Die internen Schlüssel (`value="dex"`, `data-ability="dex"`, `id="stat-base-dex"` etc.) bleiben auf Englisch – nur der sichtbare Text wurde lokalisiert.
+- **Betroffene Dateien:** [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`index.html`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/index.html).
+
+
+
+
+
+
+### 05. Juni 2026
+
+#### 10. Vollständige Unterklassen-Features für alle 12 Klassen (Level 4+)
+
+- **Datenbank-Erweiterung (db.js)**: Alle 48 Unterklassen wurden mit vollständigen Stufenaufstiegen ausgestattet. Bisher hatten viele Unterklassen nur Level-3-Features; nun sind alle Unterklassen-Progressionen lückenlos nach D&D 2024-Regeln befüllt:
+  - **Kämpfer**: Champion (+Lvl 7/10/15/18), Kampfmeister (+Lvl 7/10/15/18), Mystischer Ritter (+Lvl 7/10/15/18), Psi-Krieger (+Lvl 7/10/15/18)
+  - **Mönch**: Krieger der Elemente (+Lvl 6/11/17), Krieger der Gnade (+Lvl 6/11/17), Krieger der Offenen Hand (+Lvl 6/11/17), Krieger der Schatten (+Lvl 6/11/17)
+  - **Paladin**: Schwur der Alten (+Lvl 7/15/20), Schwur der Hingabe (+Lvl 7/15/20), Schwur der Rache (+Lvl 7/15/20), Schwur des Ruhmes (+Lvl 7/15/20)
+  - **Waldläufer**: Düsterpirscher (+Lvl 7/11/15), Feenwanderer (+Lvl 7/11/15), Herr der Tiere (+Lvl 7/11/15), Jäger (+Lvl 7/11/15)
+  - **Schurke**: Arkaner Betrüger (+Lvl 9/13/17), Assassine (+Lvl 9/13/17), Dieb (+Lvl 9/13/17), Seelenmesser (+Lvl 9/13/17)
+  - **Zauberer**: Aberrante Zauberei (+Lvl 6/14/18), Drakonische Zauberei (+Lvl 6/14/18), Uhrwerk-Zauberei (+Lvl 6/14/18), Wilde-Magie-Zauberei (+Lvl 6/14/18)
+  - **Hexenmeister**: Erzfee (+Lvl 6/10/14), Celestisch (+Lvl 6/10/14), Unhold (+Lvl 6/10/14), Großer Alter (+Lvl 6/10/14)
+  - **Magier**: Bannmagier (+Lvl 6/10/14), Hervorrufer (+Lvl 6/10/14), Illusionist (+Lvl 6/10/14), Seher (+Lvl 6/10/14)
+  - Kleriker hatte bereits vollständige Features (Lvl 6/10/14)
+  - Barbar und Barde hatten bereits vollständige Features
+
+- **Duplikate bereinigt**: In `db.js` existierten fehlerhafte doppelte Einträge (Kleriker: `Domäne des Krieges` mit korruptem Text-Fragment, Druide: `Zirkel der Sterne`). Beide wurden entfernt und die Datenbankstruktur bereinigt.
+- **Datenbank-Migration v6**: `CURRENT_VERSION` wurde auf `'6'` angehoben, sodass alle Standard-Klassen beim nächsten App-Laden automatisch mit den vollständigen Unterklassen-Features aktualisiert werden.
+- **Level-Badges in Unterklassen-Karten (app.js)**: In `renderSubclassCards()` werden Unterklassen-Features nun mit farbigen Level-Badges (z. B. `Lvl 6`) angezeigt:
+  - Features sind nach Level aufsteigend sortiert
+  - Bereits erreichbare Features (Charakterlevel ≥ Feature-Level) leuchten in der Akzentfarbe auf
+  - Noch nicht erreichbare Features sind grau und transparent dargestellt (opacity 0.45)
+- **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js) und [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js)
+
+---
+
 ### 03. Juni 2026
+
 
 #### 1. Neue Völker hinzugefügt
 * Folgende Völker wurden der Liste der Standard-Völker (`DEFAULT_RACES` in `db.js`) hinzugefügt:
