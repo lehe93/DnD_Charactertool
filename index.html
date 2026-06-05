@@ -450,22 +450,12 @@
               <!-- 4.3 SPELLS SECTION -->
               <div id="spellcasting-section" style="display: none; margin-top: 30px; border-top: 1px solid var(--color-border); padding-top: 20px;">
                 <h4 class="section-subtitle" style="color: var(--color-accent);"><i class="fa-solid fa-wand-sparkles"></i> 3. Zaubersprüche erlernen</h4>
-                <p class="info-text">Wähle deine Zaubertricks (Level 0) und Zauber des 1. Grads aus der Zauberliste deiner Klasse.<br>
-                Zaubertricks (Cantrips): <strong id="cantrips-remaining">0</strong> verbleibend | Grad-1-Zauber: <strong id="spells-lvl1-remaining">0</strong> verbleibend</p>
+                <div id="spellcasting-instruction" class="info-text" style="margin-bottom: 15px;">
+                  <!-- Dynamic instructions and slot counters -->
+                </div>
                 
-                <div class="spells-selector-layout">
-                  <div class="spell-tier-box">
-                    <h5>Zaubertricks (Grad 0)</h5>
-                    <div class="spells-grid" id="cantrips-container">
-                      <!-- Dynamic cantrips -->
-                    </div>
-                  </div>
-                  <div class="spell-tier-box" style="margin-top: 20px;">
-                    <h5>Zaubersprüche (Grad 1)</h5>
-                    <div class="spells-grid" id="spells-lvl1-container">
-                      <!-- Dynamic level 1 spells -->
-                    </div>
-                  </div>
+                <div class="spells-selector-layout" id="dynamic-spells-container">
+                  <!-- Dynamic spell tier boxes (Grades 0 to 9) -->
                 </div>
               </div>
 
@@ -508,7 +498,7 @@
                     <div class="empty-inventory">Keine Ausrüstung ausgerüstet. Wähle Gegenstände links aus.</div>
                   </div>
                   <div class="inventory-summary">
-                    <span>Gesamtgewicht: <strong id="inv-total-weight">0</strong> lbs</span>
+                    <span>Gesamtgewicht: <strong id="inv-total-weight">0</strong> kg</span>
                   </div>
 
                   <!-- Wealth Section -->
@@ -1014,9 +1004,15 @@
                   <label for="spell-level-input">Zauber-Grad (Level) *</label>
                   <select id="spell-level-input" required>
                     <option value="0" selected>Grad 0 (Zaubertrick)</option>
-                    <option value="1">Grad 1 (Zauberspruch)</option>
+                    <option value="1">Grad 1</option>
                     <option value="2">Grad 2</option>
                     <option value="3">Grad 3</option>
+                    <option value="4">Grad 4</option>
+                    <option value="5">Grad 5</option>
+                    <option value="6">Grad 6</option>
+                    <option value="7">Grad 7</option>
+                    <option value="8">Grad 8</option>
+                    <option value="9">Grad 9</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -1073,8 +1069,22 @@
                   </select>
                 </div>
                 <div class="form-group">
-                  <label for="item-weight-input">Gewicht (in lbs / Pfund) *</label>
+                  <label for="item-weight-input">Gewicht (in kg) *</label>
                   <input type="number" id="item-weight-input" min="0" step="0.1" value="1" required>
+                </div>
+                <div class="form-group" id="item-mastery-group" style="display: none;">
+                  <label for="item-mastery-input">Waffenmeisterung (Weapon Mastery)</label>
+                  <select id="item-mastery-input">
+                    <option value="">-- Keine --</option>
+                    <option value="Plagen">Plagen (Vex)</option>
+                    <option value="Verlangsamen">Verlangsamen (Slow)</option>
+                    <option value="Umstoßen">Umstoßen (Topple)</option>
+                    <option value="Einkerben">Einkerben (Nick)</option>
+                    <option value="Stoßen">Stoßen (Push)</option>
+                    <option value="Streifen">Streifen (Graze)</option>
+                    <option value="Spalten">Spalten (Cleave)</option>
+                    <option value="Auslaugen">Auslaugen (Sap)</option>
+                  </select>
                 </div>
                 <div class="form-group">
                   <label for="item-details-input">Details / Beschreibung *</label>

@@ -679,15 +679,34 @@ function validateCurrentStep() {
         return false;
       }
 
-      // Validate Spells selection if spellcaster
-      if (activeClass && activeClass.isSpellcaster) {
-        const selectedSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
-        const cantripsCount = selectedSpells.filter(s => s.level === 0).length;
-        const level1Count = selectedSpells.filter(s => s.level === 1).length;
-
-        if (cantripsCount !== 3 || level1Count !== 2) {
-          alert('Bitte wähle genau 3 Zaubertricks (Level 0) und genau 2 Zauber (Level 1) aus!');
+      // Validate Spells selection if spellcaster (either main class or subclass)
+      const spellConfig = getClassSpellcastingConfig(state.character.classId, state.character.level, state.character.subclassId);
+      if (spellConfig.isSpellcaster) {
+        const activeSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
+        const cantripsCount = activeSpells.filter(s => s.level === 0).length;
+        if (cantripsCount !== spellConfig.cantripsMax) {
+          alert(`Bitte wähle genau ${spellConfig.cantripsMax} Zaubertricks (Grad 0) aus!`);
           return false;
+        }
+
+        if (spellConfig.isWarlock) {
+          const warlockPrepared = activeSpells.filter(s => s.level > 0).length;
+          if (warlockPrepared !== spellConfig.warlockMaxPrepared) {
+            alert(`Bitte wähle genau ${spellConfig.warlockMaxPrepared} Zauber der Grade 1 bis ${spellConfig.warlockMaxLevel} aus!`);
+            return false;
+          }
+        } else {
+          // Check each spell level
+          for (let lvl = 1; lvl <= 9; lvl++) {
+            const slots = spellConfig.spellSlots[lvl];
+            if (slots > 0) {
+              const levelCount = activeSpells.filter(s => s.level === lvl).length;
+              if (levelCount !== slots) {
+                alert(`Bitte wähle genau ${slots} Zauber des Grads ${lvl} aus!`);
+                return false;
+              }
+            }
+          }
         }
       }
       return true;
@@ -801,6 +820,9 @@ function renderSubclassCards(classObj) {
     `;
 
     card.addEventListener('click', () => {
+      if (state.character.subclassId !== sub.id) {
+        state.character.selectedSpells = [];
+      }
       state.character.subclassId = sub.id;
       document.querySelectorAll('#subclass-cards-container .selection-card').forEach(c => {
         c.classList.toggle('selected', c.getAttribute('data-subclass-id') === sub.id);
@@ -1483,99 +1505,351 @@ function renderSkillsCheckboxes() {
   });
 }
 
+function getFullCasterSlots(lvl) {
+  const slots = [
+    [0,0,0,0,0,0,0,0,0], // 0
+    [2,0,0,0,0,0,0,0,0], // 1
+    [3,0,0,0,0,0,0,0,0], // 2
+    [4,2,0,0,0,0,0,0,0], // 3
+    [4,3,0,0,0,0,0,0,0], // 4
+    [4,3,2,0,0,0,0,0,0], // 5
+    [4,3,3,0,0,0,0,0,0], // 6
+    [4,3,3,1,0,0,0,0,0], // 7
+    [4,3,3,2,0,0,0,0,0], // 8
+    [4,3,3,3,1,0,0,0,0], // 9
+    [4,3,3,3,2,0,0,0,0], // 10
+    [4,3,3,3,2,1,0,0,0], // 11
+    [4,3,3,3,2,1,0,0,0], // 12
+    [4,3,3,3,2,1,1,0,0], // 13
+    [4,3,3,3,2,1,1,0,0], // 14
+    [4,3,3,3,2,1,1,1,0], // 15
+    [4,3,3,3,2,1,1,1,0], // 16
+    [4,3,3,3,2,1,1,1,1], // 17
+    [4,3,3,3,3,1,1,1,1], // 18
+    [4,3,3,3,3,2,1,1,1], // 19
+    [4,3,3,3,3,2,2,1,1]  // 20
+  ];
+  return slots[lvl] || [0,0,0,0,0,0,0,0,0];
+}
+
+function getHalfCasterSlots(lvl) {
+  const slots = [
+    [0,0,0,0,0,0,0,0,0], // 0
+    [2,0,0,0,0,0,0,0,0], // 1
+    [2,0,0,0,0,0,0,0,0], // 2
+    [3,0,0,0,0,0,0,0,0], // 3
+    [3,0,0,0,0,0,0,0,0], // 4
+    [4,2,0,0,0,0,0,0,0], // 5
+    [4,2,0,0,0,0,0,0,0], // 6
+    [4,3,0,0,0,0,0,0,0], // 7
+    [4,3,0,0,0,0,0,0,0], // 8
+    [4,3,2,0,0,0,0,0,0], // 9
+    [4,3,2,0,0,0,0,0,0], // 10
+    [4,3,3,0,0,0,0,0,0], // 11
+    [4,3,3,0,0,0,0,0,0], // 12
+    [4,3,3,1,0,0,0,0,0], // 13
+    [4,3,3,1,0,0,0,0,0], // 14
+    [4,3,3,2,0,0,0,0,0], // 15
+    [4,3,3,2,0,0,0,0,0], // 16
+    [4,3,3,3,1,0,0,0,0], // 17
+    [4,3,3,3,1,0,0,0,0], // 18
+    [4,3,3,3,2,0,0,0,0], // 19
+    [4,3,3,3,2,0,0,0,0]  // 20
+  ];
+  return slots[lvl] || [0,0,0,0,0,0,0,0,0];
+}
+
+function getThirdCasterSlots(lvl) {
+  const slots = [
+    [0,0,0,0,0,0,0,0,0], // 0
+    [0,0,0,0,0,0,0,0,0], // 1
+    [0,0,0,0,0,0,0,0,0], // 2
+    [2,0,0,0,0,0,0,0,0], // 3
+    [3,0,0,0,0,0,0,0,0], // 4
+    [3,0,0,0,0,0,0,0,0], // 5
+    [3,0,0,0,0,0,0,0,0], // 6
+    [4,2,0,0,0,0,0,0,0], // 7
+    [4,2,0,0,0,0,0,0,0], // 8
+    [4,2,0,0,0,0,0,0,0], // 9
+    [4,3,0,0,0,0,0,0,0], // 10
+    [4,3,0,0,0,0,0,0,0], // 11
+    [4,3,0,0,0,0,0,0,0], // 12
+    [4,3,2,0,0,0,0,0,0], // 13
+    [4,3,2,0,0,0,0,0,0], // 14
+    [4,3,2,0,0,0,0,0,0], // 15
+    [4,3,3,0,0,0,0,0,0], // 16
+    [4,3,3,0,0,0,0,0,0], // 17
+    [4,3,3,0,0,0,0,0,0], // 18
+    [4,3,3,1,0,0,0,0,0], // 19
+    [4,3,3,1,0,0,0,0,0]  // 20
+  ];
+  return slots[lvl] || [0,0,0,0,0,0,0,0,0];
+}
+
+function getWarlockKnownSpells(lvl) {
+  const known = [
+    0,  // 0
+    2,  // 1
+    3,  // 2
+    4,  // 3
+    5,  // 4
+    6,  // 5
+    7,  // 6
+    8,  // 7
+    9,  // 8
+    10, // 9
+    11, // 10
+    12, // 11
+    12, // 12
+    13, // 13
+    13, // 14
+    14, // 15
+    14, // 16
+    15, // 17
+    15, // 18
+    16, // 19
+    16  // 20
+  ];
+  return known[lvl] || 0;
+}
+
+export function getClassSpellcastingConfig(classId, level, subclassId) {
+  const config = {
+    isSpellcaster: false,
+    cantripsMax: 0,
+    spellSlots: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // index 0 to 9
+    isWarlock: false,
+    warlockMaxPrepared: 0,
+    warlockMaxLevel: 0
+  };
+
+  const isFullCaster = ['bard', 'cleric', 'druid', 'sorcerer', 'wizard'].includes(classId);
+  const isHalfCaster = ['paladin', 'ranger'].includes(classId);
+  const isWarlock = classId === 'warlock';
+  const isThirdCaster = (subclassId === 'arkaner_betrueger' || subclassId === 'ritter') && level >= 3;
+
+  if (isFullCaster) {
+    config.isSpellcaster = true;
+    config.spellSlots = [0, ...getFullCasterSlots(level)];
+    
+    // Cantrips
+    if (classId === 'bard') {
+      config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
+    } else if (classId === 'cleric') {
+      config.cantripsMax = level >= 10 ? 5 : (level >= 4 ? 4 : 3);
+    } else if (classId === 'druid') {
+      config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
+    } else if (classId === 'sorcerer') {
+      config.cantripsMax = level >= 10 ? 6 : (level >= 4 ? 5 : 4);
+    } else if (classId === 'wizard') {
+      config.cantripsMax = level >= 10 ? 5 : (level >= 4 ? 4 : 3);
+    }
+  } else if (isHalfCaster) {
+    config.isSpellcaster = true;
+    config.spellSlots = [0, ...getHalfCasterSlots(level)];
+    config.cantripsMax = 0;
+  } else if (isWarlock) {
+    config.isSpellcaster = true;
+    config.isWarlock = true;
+    config.warlockMaxPrepared = getWarlockKnownSpells(level);
+    config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
+    
+    let maxPactLevel = 1;
+    if (level >= 9) maxPactLevel = 5;
+    else if (level >= 7) maxPactLevel = 4;
+    else if (level >= 5) maxPactLevel = 3;
+    else if (level >= 3) maxPactLevel = 2;
+    config.warlockMaxLevel = maxPactLevel;
+
+    // Simulate slots up to max pact level
+    config.spellSlots = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 1; i <= maxPactLevel; i++) {
+      config.spellSlots[i] = 2;
+    }
+    // Mystic Arcanum simulation
+    if (level >= 11) config.spellSlots[6] = 1;
+    if (level >= 13) config.spellSlots[7] = 1;
+    if (level >= 15) config.spellSlots[8] = 1;
+    if (level >= 17) config.spellSlots[9] = 1;
+  } else if (isThirdCaster) {
+    config.isSpellcaster = true;
+    config.spellSlots = [0, ...getThirdCasterSlots(level)];
+    if (subclassId === 'arkaner_betrueger') {
+      config.cantripsMax = level >= 10 ? 4 : 3;
+    } else if (subclassId === 'ritter') {
+      config.cantripsMax = level >= 10 ? 3 : 2;
+    }
+  }
+
+  return config;
+}
+
 function renderSpellcastingSelection() {
   const section = document.getElementById('spellcasting-section');
-  const cantripsRemaining = document.getElementById('cantrips-remaining');
-  const spells1Remaining = document.getElementById('spells-lvl1-remaining');
-  const cantripsContainer = document.getElementById('cantrips-container');
-  const spellsLvl1Container = document.getElementById('spells-lvl1-container');
+  const container = document.getElementById('dynamic-spells-container');
+  const instruction = document.getElementById('spellcasting-instruction');
 
-  if (!section) return;
+  if (!section || !container || !instruction) return;
 
   const selectedClass = db.getClasses().find(c => c.id === state.character.classId);
-  
-  if (!selectedClass || !selectedClass.isSpellcaster) {
+  if (!selectedClass) {
+    section.style.display = 'none';
+    state.character.selectedSpells = [];
+    return;
+  }
+
+  const config = getClassSpellcastingConfig(selectedClass.id, state.character.level, state.character.subclassId);
+
+  if (!config.isSpellcaster) {
     section.style.display = 'none';
     state.character.selectedSpells = [];
     return;
   }
 
   section.style.display = 'block';
+  container.innerHTML = '';
 
-  const maxCantrips = 3;
-  const maxLvl1 = 2;
+  let classDisplayName = selectedClass.name;
+  if (state.character.level >= 3 && state.character.subclassId && selectedClass.subclasses) {
+    const subclassObj = selectedClass.subclasses.find(s => s.id === state.character.subclassId);
+    if (subclassObj) {
+      classDisplayName += ` (${subclassObj.name})`;
+    }
+  }
 
   const activeSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
   const currentCantrips = activeSpells.filter(s => s.level === 0).length;
-  const currentLvl1 = activeSpells.filter(s => s.level === 1).length;
 
-  cantripsRemaining.innerText = Math.max(0, maxCantrips - currentCantrips);
-  spells1Remaining.innerText = Math.max(0, maxLvl1 - currentLvl1);
-
-  const allSpells = db.getSpells().filter(spell => spell.classes.includes(selectedClass.id));
-
-  // Cantrips
-  cantripsContainer.innerHTML = '';
-  const cantrips = allSpells.filter(s => s.level === 0);
-  
-  if (cantrips.length === 0) {
-    cantripsContainer.innerHTML = '<p class="info-text">Keine Zaubertricks registriert.</p>';
+  if (config.isWarlock) {
+    const currentPrepared = activeSpells.filter(s => s.level > 0).length;
+    instruction.innerHTML = `
+      Als **${classDisplayName}** auf Stufe **${state.character.level}** kannst du **${config.cantripsMax} Zaubertricks** (bereit: <strong>${currentCantrips}</strong>) und insgesamt **${config.warlockMaxPrepared} Zauber** (bereit: <strong>${currentPrepared}</strong>) der Grade 1 bis ${config.warlockMaxLevel} (sowie eventuelle Mystic Arcanum Grade) vorbereiten.
+    `;
   } else {
-    cantrips.forEach(spell => {
-      const isSelected = state.character.selectedSpells.includes(spell.id);
-      const card = document.createElement('div');
-      card.className = `spell-card ${isSelected ? 'selected' : ''}`;
-      card.innerHTML = `
-        <h5>${spell.name} <span class="badge-default">${spell.school}</span></h5>
-        <div class="spell-desc-short">${spell.details}</div>
-      `;
-
-      card.addEventListener('click', () => {
-        handleSpellToggle(spell, maxCantrips, 0);
-      });
-
-      cantripsContainer.appendChild(card);
-    });
+    let prepDetails = [];
+    for (let lvl = 1; lvl <= 9; lvl++) {
+      const slots = config.spellSlots[lvl];
+      if (slots > 0) {
+        const count = activeSpells.filter(s => s.level === lvl).length;
+        prepDetails.push(`Grad ${lvl}: <strong>${count}</strong> von ${slots}`);
+      }
+    }
+    instruction.innerHTML = `
+      Als **${classDisplayName}** auf Stufe **${state.character.level}** kannst du **${config.cantripsMax} Zaubertricks** (bereit: <strong>${currentCantrips}</strong>) und Zauber der höheren Grade entsprechend deinen Zauberplätzen vorbereiten:<br>
+      <div style="margin-top:5px; font-weight:500;">${prepDetails.join(' | ')}</div>
+    `;
   }
 
-  // Level 1 Spells
-  spellsLvl1Container.innerHTML = '';
-  const level1Spells = allSpells.filter(s => s.level === 1);
+  let searchClassId = selectedClass.id;
+  if (state.character.subclassId === 'arkaner_betrueger' || state.character.subclassId === 'ritter') {
+    searchClassId = 'wizard';
+  }
 
-  if (level1Spells.length === 0) {
-    spellsLvl1Container.innerHTML = '<p class="info-text">Keine Grad-1 Zauber registriert.</p>';
-  } else {
-    level1Spells.forEach(spell => {
-      const isSelected = state.character.selectedSpells.includes(spell.id);
-      const card = document.createElement('div');
-      card.className = `spell-card ${isSelected ? 'selected' : ''}`;
-      card.innerHTML = `
-        <h5>${spell.name} <span class="badge-default">${spell.school}</span></h5>
-        <div class="spell-desc-short">${spell.details}</div>
-      `;
+  const classSpells = db.getSpells().filter(spell => spell.classes.includes(searchClassId));
 
-      card.addEventListener('click', () => {
-        handleSpellToggle(spell, maxLvl1, 1);
+  for (let lvl = 0; lvl <= 9; lvl++) {
+    const isCantrip = lvl === 0;
+    const isLvlActive = isCantrip ? (config.cantripsMax > 0) : (config.spellSlots[lvl] > 0);
+
+    if (!isLvlActive) continue;
+
+    const spellsForLvl = classSpells.filter(s => s.level === lvl).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+    const tierBox = document.createElement('div');
+    tierBox.className = 'spell-tier-box';
+    tierBox.style.marginBottom = '25px';
+
+    const header = document.createElement('div');
+    header.className = 'spell-tier-header';
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.style.borderBottom = '1px solid var(--color-border-accent)';
+    header.style.paddingBottom = '8px';
+    header.style.marginBottom = '12px';
+
+    const title = document.createElement('h4');
+    title.style.margin = '0';
+    title.style.fontSize = '1.1rem';
+    title.style.color = 'var(--color-text-bright)';
+    title.innerText = isCantrip ? 'Zaubertricks (Grad 0)' : `Zauber des Grads ${lvl}`;
+
+    const counterSpan = document.createElement('span');
+    counterSpan.className = 'badge-default';
+    counterSpan.style.fontSize = '0.8rem';
+
+    const currentSelectedCount = activeSpells.filter(s => s.level === lvl).length;
+    if (config.isWarlock && !isCantrip) {
+      const totalWarlockPrep = activeSpells.filter(s => s.level > 0).length;
+      counterSpan.innerHTML = `Pool-Gesamt: <strong>${totalWarlockPrep}</strong> von ${config.warlockMaxPrepared} Zaubern`;
+    } else {
+      const limit = isCantrip ? config.cantripsMax : config.spellSlots[lvl];
+      counterSpan.innerHTML = `Vorbereitet: <strong>${currentSelectedCount}</strong> von ${limit}`;
+    }
+
+    header.appendChild(title);
+    header.appendChild(counterSpan);
+    tierBox.appendChild(header);
+
+    const grid = document.createElement('div');
+    grid.className = 'spells-grid';
+
+    if (spellsForLvl.length === 0) {
+      grid.innerHTML = '<p class="info-text">Keine Zaubersprüche für diesen Grad in der Klassenliste.</p>';
+    } else {
+      spellsForLvl.forEach(spell => {
+        const isSelected = state.character.selectedSpells.includes(spell.id);
+        const card = document.createElement('div');
+        card.className = `spell-card ${isSelected ? 'selected' : ''}`;
+        card.innerHTML = `
+          <h5>${spell.name} <span class="badge-default" style="font-size:0.65rem; padding: 2px 5px; margin-left:5px; vertical-align:middle;">${spell.school}</span></h5>
+          <div class="spell-desc-short">${spell.details}</div>
+        `;
+
+        card.addEventListener('click', () => {
+          handleSpellToggle(spell, config);
+        });
+
+        grid.appendChild(card);
       });
+    }
 
-      spellsLvl1Container.appendChild(card);
-    });
+    tierBox.appendChild(grid);
+    container.appendChild(tierBox);
   }
 }
 
-function handleSpellToggle(spell, limit, targetLvl) {
+function handleSpellToggle(spell, config) {
   const isSelected = state.character.selectedSpells.includes(spell.id);
 
   if (isSelected) {
     state.character.selectedSpells = state.character.selectedSpells.filter(id => id !== spell.id);
   } else {
     const activeSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
-    const count = activeSpells.filter(s => s.level === targetLvl).length;
-    
-    if (count >= limit) {
-      alert(`Du kannst maximal ${limit} Zauber des Grads ${targetLvl} erlernen!`);
-      return;
+
+    if (spell.level === 0) {
+      const count = activeSpells.filter(s => s.level === 0).length;
+      if (count >= config.cantripsMax) {
+        alert(`Du kannst maximal ${config.cantripsMax} Zaubertricks (Grad 0) vorbereiten!`);
+        return;
+      }
+    } else {
+      if (config.isWarlock) {
+        const totalWarlockPrep = activeSpells.filter(s => s.level > 0).length;
+        if (totalWarlockPrep >= config.warlockMaxPrepared) {
+          alert(`Du kannst maximal ${config.warlockMaxPrepared} Zauber vorbereiten!`);
+          return;
+        }
+      } else {
+        const limit = config.spellSlots[spell.level];
+        const count = activeSpells.filter(s => s.level === spell.level).length;
+        if (count >= limit) {
+          alert(`Du kannst maximal ${limit} Zauber des Grads ${spell.level} vorbereiten!`);
+          return;
+        }
+      }
     }
+
     state.character.selectedSpells.push(spell.id);
   }
 
@@ -1656,11 +1930,17 @@ function renderEquipmentCatalog() {
   filteredItems.forEach(item => {
     const card = document.createElement('div');
     card.className = 'eq-catalog-card';
+    
+    let detailsText = item.details || '';
+    if (item.category === 'Waffe' && item.mastery) {
+      detailsText = `[Waffenmeisterung: ${item.mastery}] ${detailsText}`;
+    }
+
     card.innerHTML = `
       <div class="eq-info">
         <h5>${item.name || 'Unbekannt'} <span class="badge-default">${item.category || 'Gegenstand'}</span></h5>
-        <p class="eq-desc">${item.details || ''}</p>
-        <p class="eq-meta">${item.weight || 0} lbs</p>
+        <p class="eq-desc">${detailsText}</p>
+        <p class="eq-meta">${item.weight || 0} kg</p>
       </div>
       <button class="btn-add-eq" data-id="${item.id}"><i class="fa-solid fa-plus"></i></button>
     `;
@@ -1679,14 +1959,18 @@ function addItemToInventory(item) {
   if (existing) {
     existing.quantity = (existing.quantity || 1) + 1;
   } else {
-    state.character.inventory.push({
+    const invItem = {
       id: item.id,
       name: item.name,
       category: item.category,
       weight: item.weight,
       details: item.details,
       quantity: 1
-    });
+    };
+    if (item.mastery) {
+      invItem.mastery = item.mastery;
+    }
+    state.character.inventory.push(invItem);
   }
   
   renderInventory();
@@ -1723,15 +2007,20 @@ function renderInventory() {
     const itemWeight = (item.weight * item.quantity).toFixed(1);
     totalWeight += parseFloat(itemWeight);
 
+    let detailsHtml = item.details;
+    if (item.category === 'Waffe' && item.mastery) {
+      detailsHtml = `[Waffenmeisterung: ${item.mastery}] ${detailsHtml}`;
+    }
+
     const card = document.createElement('div');
     card.className = 'inventory-card';
     card.innerHTML = `
       <div>
         <strong>${item.name}</strong> x${item.quantity}
-        <div style="font-size: 0.75rem; color: var(--color-text-muted);">${item.details}</div>
+        <div style="font-size: 0.75rem; color: var(--color-text-muted);">${detailsHtml}</div>
       </div>
       <div style="display:flex; align-items:center; gap: 15px;">
-        <span style="font-size:0.85rem; color:var(--color-accent);">${itemWeight} lbs</span>
+        <span style="font-size:0.85rem; color:var(--color-accent);">${itemWeight} kg</span>
         <button class="btn-remove-eq" data-id="${item.id}"><i class="fa-solid fa-trash"></i></button>
       </div>
     `;
@@ -1874,6 +2163,12 @@ function updateLivePreview() {
   if (spellsToShow.length === 0) {
     dom.prevSpellsList.innerHTML = '<li class="empty-list-text">Keine Zaubersprüche erlernt</li>';
   } else {
+    spellsToShow.sort((a, b) => {
+      if (a.level !== b.level) {
+        return a.level - b.level;
+      }
+      return (a.name || '').localeCompare(b.name || '', 'de');
+    });
     spellsToShow.forEach(item => {
       const li = document.createElement('li');
       const lvlText = item.level === 0 ? 'Trick' : `Grad ${item.level}`;
@@ -1985,7 +2280,11 @@ function updateLivePreview() {
   } else {
     state.character.inventory.forEach(item => {
       const li = document.createElement('li');
-      li.innerText = `${item.name} (x${item.quantity})`;
+      let text = `${item.name} (x${item.quantity})`;
+      if (item.category === 'Waffe' && item.mastery) {
+        text += ` [${item.mastery}]`;
+      }
+      li.innerText = text;
       dom.prevItemsList.appendChild(li);
     });
   }
@@ -2345,6 +2644,12 @@ function prepareAndPrintPdf() {
   }
 
   if (spellsToShow.length > 0) {
+    spellsToShow.sort((a, b) => {
+      if (a.level !== b.level) {
+        return a.level - b.level;
+      }
+      return (a.name || '').localeCompare(b.name || '', 'de');
+    });
     spellsToShow.forEach(item => {
       const lvlText = item.level === 0 ? 'Zaubertrick' : `Grad ${item.level}`;
       spellsHtml += `<li><strong>${item.name}</strong> (${lvlText}, ${item.school}) - ${item.details} <span style="font-size: 0.85em; color: #555;">[${item.origin}]</span></li>`;
@@ -2362,7 +2667,11 @@ function prepareAndPrintPdf() {
     char.inventory.forEach(item => {
       const weight = item.weight * item.quantity;
       totalWeight += weight;
-      equipmentHtml += `<li><strong>${item.name} (x${item.quantity})</strong> - ${item.details} (${weight.toFixed(1)} lbs)</li>`;
+      let detailsHtml = item.details;
+      if (item.category === 'Waffe' && item.mastery) {
+        detailsHtml = `[Waffenmeisterung: ${item.mastery}] ${detailsHtml}`;
+      }
+      equipmentHtml += `<li><strong>${item.name} (x${item.quantity})</strong> - ${detailsHtml} (${weight.toFixed(1)} kg)</li>`;
     });
   }
 
@@ -2480,7 +2789,7 @@ function prepareAndPrintPdf() {
               ${equipmentHtml}
             </ul>
             <div style="font-size:7.5pt; text-align:right; border-top:1px solid #ccc; margin-top:5px; padding-top:3px;">
-              Gesamtgewicht: <strong>${totalWeight.toFixed(1)} lbs</strong>
+              Gesamtgewicht: <strong>${totalWeight.toFixed(1)} kg</strong>
             </div>
           </div>
         </div>

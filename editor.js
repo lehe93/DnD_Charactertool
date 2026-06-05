@@ -198,6 +198,10 @@ function exitEditMode(type) {
       subracesContainer.innerHTML = '';
     }
   }
+  if (type === 'item') {
+    const masteryGroup = document.getElementById('item-mastery-group');
+    if (masteryGroup) masteryGroup.style.display = 'none';
+  }
 }
 
 // Helper to create a trait input field in race form
@@ -977,6 +981,20 @@ function setupItemForm() {
   const form = document.getElementById('form-add-item');
   if (!form) return;
 
+  const categorySelect = document.getElementById('item-category-input');
+  const masteryGroup = document.getElementById('item-mastery-group');
+  if (categorySelect && masteryGroup) {
+    categorySelect.addEventListener('change', () => {
+      if (categorySelect.value === 'Waffe') {
+        masteryGroup.style.display = 'block';
+      } else {
+        masteryGroup.style.display = 'none';
+        const masteryInput = document.getElementById('item-mastery-input');
+        if (masteryInput) masteryInput.value = '';
+      }
+    });
+  }
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const editId = document.getElementById('edit-item-id').value;
@@ -992,6 +1010,10 @@ function setupItemForm() {
       weight,
       details
     };
+    if (category === 'Waffe') {
+      const masteryInput = document.getElementById('item-mastery-input');
+      itemData.mastery = masteryInput ? masteryInput.value : '';
+    }
 
     if (editId) {
       itemData.id = editId;
@@ -1001,6 +1023,7 @@ function setupItemForm() {
     } else {
       db.addEquipment(itemData);
       form.reset();
+      if (masteryGroup) masteryGroup.style.display = 'none';
     }
 
     renderItemsList();
@@ -1022,10 +1045,16 @@ function renderItemsList() {
     const editBtnHtml = `<button class="btn-edit-db btn-edit-item" data-id="${item.id}"><i class="fa-solid fa-pen-to-square"></i> Bearbeiten</button>`;
     const deleteBtnHtml = `<button class="btn btn-sm btn-danger-outline btn-delete-item" data-id="${item.id}"><i class="fa-solid fa-trash"></i></button>`;
 
+    let detailsText = `Gewicht: ${item.weight} kg`;
+    if (item.category === 'Waffe' && item.mastery) {
+      detailsText += ` | Waffenmeisterung: ${item.mastery}`;
+    }
+    detailsText += ` | Details: ${item.details}`;
+
     card.innerHTML = `
       <div class="editor-list-card-details">
         <h5>${item.name} <span class="badge-default">${item.category}</span></h5>
-        <p>Gewicht: ${item.weight} lbs | Details: ${item.details}</p>
+        <p>${detailsText}</p>
       </div>
       <div>
         ${editBtnHtml}
@@ -1049,6 +1078,17 @@ function renderItemsList() {
         document.getElementById('item-category-input').value = item.category;
         document.getElementById('item-weight-input').value = item.weight;
         document.getElementById('item-details-input').value = item.details;
+
+        const masterySelect = document.getElementById('item-mastery-input');
+        const masteryGroup = document.getElementById('item-mastery-group');
+        if (masterySelect) {
+          masterySelect.value = item.mastery || '';
+        }
+        if (item.category === 'Waffe') {
+          if (masteryGroup) masteryGroup.style.display = 'block';
+        } else {
+          if (masteryGroup) masteryGroup.style.display = 'none';
+        }
       }
     });
   });

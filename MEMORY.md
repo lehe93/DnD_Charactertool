@@ -132,6 +132,30 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
   - Noch nicht erreichbare Features sind grau und transparent dargestellt (opacity 0.45)
 - **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js) und [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js)
 
+#### 11. Ausrüstungs-Erweiterung, Waffenmeisterung & Metrisches System (D&D 2024 Regeln)
+- **Umstellung auf Kilogramm (kg):** Alle Gewichtsangaben im Creator (Schritt 5), in den live berechneten Gesamtgewichten des Rucksacks, im Datenbank-Editor und im gedruckten PDF-Bogen wurden von Pfund (`lbs`) auf Kilogramm (`kg`) umgestellt.
+- **D&D 2024 Ausrüstungs-Bibliothek:** Die Standard-Ausrüstung (`DEFAULT_EQUIPMENT` in `db.js`) wurde vollständig auf die deutsche 2024er Edition aktualisiert und umfasst nun alle einfachen und martialischen Nah-/Fernkampfwaffen, Rüstungen, Schilde, alle Handwerkszeuge, Spielsets, Musikinstrumente, Navigationswerkzeuge sowie die wichtigsten Abenteuerausrüstungen (Gewichte an offizielle Buchwerte angepasst).
+- **Eigenständiges Feld für Waffenmeisterung (`mastery`):**
+  - Jede Standard-Waffe enthält nun ihr offizielles Waffenmeisterungs-Attribut (z. B. *Plagen*, *Verlangsamen*, *Umstoßen*, *Einkerben*, *Stoßen*, *Streifen*, *Spalten*, *Auslaugen*).
+  - Im Item-Editor wurde ein dynamisches Auswahlfeld „Waffenmeisterung" hinzugefügt, das sich nur einblendet, wenn die Gegenstandskategorie = „Waffe" ist.
+  - Beim Erstellen oder Aktualisieren eines Gegenstands wird dieses Feld in der Datenbank hinterlegt.
+  - Das Waffenmeisterungs-Attribut wird in der Inventar-Übersicht, der Live-Vorschau-Sidebar sowie auf dem PDF-Druckbogen als `[Waffenmeisterung: X]` ausgewiesen.
+- **Sichere Migration (v7):** Die Datenbank-Seedversion wurde auf `'7'` erhöht. Beim ersten Aufrufen wird ein intelligenter Abgleich durchgeführt, der alle Standard-Ausrüstungen auf die neuen metrischen Werte inklusive Waffenmeisterungen migriert, während benutzereigene benutzerdefinierte Items erhalten bleiben.
+- **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`index.html`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/index.html), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`editor.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/editor.js).
+
+#### 12. D&D 2024 Zauber-Erweiterung & Dynamische Zaubergrad-Auswahl
+- **Deutsche Zauber-Erweiterung (db.js):** 195 offizielle Zaubersprüche der D&D 2024 Edition auf Deutsch im Seed-Array `DEFAULT_SPELLS` hinterlegt. Die Version der Datenbank wurde auf `'8'` erhöht für automatische Migration (Smart Merge).
+- **UI-Anpassungen (index.html, editor.js):** Der Datenbank-Editor unterstützt nun Zaubergrade von 0 bis 9. Im Charakter-Creator (Schritt 4) wurden die statischen Zaubergrad-Container durch ein flexibles `#dynamic-spells-container` und ein `#spellcasting-instruction` Element ersetzt.
+- **D&D 2024 Progression & Dynamisches Rendering (app.js):**
+  - Implementierung von `getClassSpellcastingConfig(classId, level, subclassId)` zur automatischen Slots- und Cantrips-Ermittlung (unterstützt Voll-, Halb-, Drittel-Zauberwirker sowie Hexenmeister mit Paktmagie).
+  - `renderSpellcastingSelection()` generiert nun dynamisch `.spell-tier-box` Bereiche für alle freigeschalteten Grade eines Charakters.
+  - Warlock-Zaubervorbereitung nutzt einen flexiblen Pool basierend auf "Known Spells", während andere Klassen individualisierte Zuteilungen pro Grad besitzen.
+  - `handleSpellToggle()` und die Schritt-4-Validierung wurden an das neue System angepasst.
+- **Sortierung & Premium-Look:**
+  - Bekannte Zauber werden in der Live-Vorschau und im PDF-Ausdruck nach Zaubergrad (aufsteigend) und dann alphabetisch sortiert ausgegeben.
+  - Neue CSS-Styles für `.spell-tier-box` und `.spell-tier-header` in `style.css` sorgen für eine ansprechende Gliederung.
+- **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`index.html`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/index.html), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js), [`editor.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/editor.js) und [`style.css`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/style.css).
+
 ---
 
 ### 03. Juni 2026

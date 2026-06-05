@@ -1046,6 +1046,27 @@ body.method-roll .pointbuy-controls { display: none; }
 }
 
 /* Spells layout elements */
+.spell-tier-box {
+  background-color: var(--color-bg-dark);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius-lg);
+  padding: 20px;
+  margin-bottom: 25px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-normal);
+}
+.spell-tier-box:hover {
+  border-color: var(--color-border-accent);
+}
+.spell-tier-header h4 {
+  font-family: var(--font-sans);
+  color: var(--color-accent) !important;
+  font-size: 1.15rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .spells-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
