@@ -3,7 +3,7 @@
 Hier sind die verbleibenden Aufgaben für die Weiterentwicklung des Tools:
 
 - [ ] Restliche Ausrüstung implementieren.
-- [ ] Waffen- und Rüstungsvertrautheit der Klassen implementieren.
+- [ ] Waffen- und Rüstungsvertrautheit der Klassen implementieren. (Werkzeuge verfügbar machen)
 - [ ] Bei den Zaubern sollte die jeweilige Seite im Spielerhandbuch (deutsch) vermerkt sein.
 - [ ] Aasimar: Der Zaubertrick Licht sollte immer als Zauber auftauchen (Volksmerkmal) --> Andere Spezies können auch ggf. Zaubertricks permanent erhalten.
 - [ ] Trefferwürfel in JSON und PDF-Dateien hinterlegen.
