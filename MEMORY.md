@@ -108,6 +108,23 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 
 
+### 06. Juni 2026
+
+#### 16. D&D 2024 Spellcasting Pool Limit Integration
+- **Ziel:** Umstellung der Zauberauswahl-Limitierung von starren Slots pro Grad auf ein dynamisches, klassenspezifisches Gesamtpool-Limit (Spells Prepared Pool) nach den offiziellen D&D 5e 2024 Regeln.
+- **D&D 2024 Regelkonforme Tabellenwerte (`maxPreparedSpells`):**
+  - Voll-Zauberwirker (Barde, Kleriker, Druide, Zauberer, Magier) nutzen feste Tabellenwerte (z. B. 6 vorbereitete Zauber auf Stufe 3).
+  - Warlock, Paladin, Waldläufer, Arkaner Betrüger und Mystischer Ritter wurden ebenfalls mit ihren offiziellen 2024er Poolgrößen belegt.
+- **Spells Cleanup-Logik (`cleanupSpells`):**
+  - Eine neue Bereinigungsroutine stutzt die Zauberanzahl und entfernt nicht mehr erreichbare Zaubergrade reaktiv, wenn die Charakterstufe sinkt oder die Klasse/Unterklasse gewechselt wird.
+- **Dynamisches UI-Feedback (`renderSpellcastingSelection`):**
+  - Die Benutzeroberfläche zeigt nun das Gesamtpool-Limit sowie die aktuelle Verteilung der vorbereiteten Zauber an.
+  - Die Counter-Banners der einzelnen Grade zeigen die relative Gesamtpool-Auslastung (z. B. `Pool-Gesamt: X von Y Zaubern`).
+- **Validierung (`validateCurrentStep`):**
+  - Die Validierung beim Wechsel zu Schritt 5 erzwingt die Einhaltung des Gesamtpools anstelle gradweiser Obergrenzen.
+- **Betroffene Datei:** [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js).
+
+
 ### 05. Juni 2026
 
 #### 10. Vollständige Unterklassen-Features für alle 12 Klassen (Level 4+)

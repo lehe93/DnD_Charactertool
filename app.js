@@ -628,6 +628,12 @@ function validateCurrentStep() {
         alert('Bitte wähle eine Klasse!');
         return false;
       }
+      const activeCls = db.getClasses().find(c => c.id === state.character.classId);
+      const lvl = state.character.level || 1;
+      if (activeCls && lvl >= 3 && activeCls.subclasses && activeCls.subclasses.length > 0 && !state.character.subclassId) {
+        alert('Bitte wähle eine Unterklasse aus!');
+        return false;
+      }
       return true;
     case 2: // Hintergrund
       if (!state.character.backgroundId) {
@@ -699,6 +705,7 @@ function validateCurrentStep() {
       // Validate Spells selection if spellcaster (either main class or subclass)
       const spellConfig = getClassSpellcastingConfig(state.character.classId, state.character.level, state.character.subclassId);
       if (spellConfig.isSpellcaster) {
+        cleanupSpells(state.character);
         const activeSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
         const cantripsCount = activeSpells.filter(s => s.level === 0).length;
         if (cantripsCount !== spellConfig.cantripsMax) {
@@ -706,24 +713,10 @@ function validateCurrentStep() {
           return false;
         }
 
-        if (spellConfig.isWarlock) {
-          const warlockPrepared = activeSpells.filter(s => s.level > 0).length;
-          if (warlockPrepared !== spellConfig.warlockMaxPrepared) {
-            alert(`Bitte wähle genau ${spellConfig.warlockMaxPrepared} Zauber der Grade 1 bis ${spellConfig.warlockMaxLevel} aus!`);
-            return false;
-          }
-        } else {
-          // Check each spell level
-          for (let lvl = 1; lvl <= 9; lvl++) {
-            const slots = spellConfig.spellSlots[lvl];
-            if (slots > 0) {
-              const levelCount = activeSpells.filter(s => s.level === lvl).length;
-              if (levelCount !== slots) {
-                alert(`Bitte wähle genau ${slots} Zauber des Grads ${lvl} aus!`);
-                return false;
-              }
-            }
-          }
+        const leveledPrepared = activeSpells.filter(s => s.level > 0).length;
+        if (leveledPrepared !== spellConfig.maxPreparedSpells) {
+          alert(`Bitte wähle genau ${spellConfig.maxPreparedSpells} Zauber aus!`);
+          return false;
         }
       }
       return true;
@@ -738,6 +731,14 @@ function validateCurrentStep() {
       }
       state.character.name = name;
       state.character.level = parseInt(dom.charLevel.value) || 1;
+
+      // Validate subclass on final step if level >= 3
+      const finalCls = db.getClasses().find(c => c.id === state.character.classId);
+      if (finalCls && state.character.level >= 3 && finalCls.subclasses && finalCls.subclasses.length > 0 && !state.character.subclassId) {
+        alert('Bitte wähle eine Unterklasse aus! (Gehe dazu zurück zu Schritt 1: Klasse)');
+        return false;
+      }
+
       state.character.alignment = dom.charAlignment.value;
       state.character.background = dom.charBackground.value;
       state.character.appearance = dom.charAppearance.value;
@@ -1648,7 +1649,8 @@ export function getClassSpellcastingConfig(classId, level, subclassId) {
     spellSlots: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // index 0 to 9
     isWarlock: false,
     warlockMaxPrepared: 0,
-    warlockMaxLevel: 0
+    warlockMaxLevel: 0,
+    maxPreparedSpells: 0
   };
 
   const isFullCaster = ['bard', 'cleric', 'druid', 'sorcerer', 'wizard'].includes(classId);
@@ -1672,15 +1674,29 @@ export function getClassSpellcastingConfig(classId, level, subclassId) {
     } else if (classId === 'wizard') {
       config.cantripsMax = level >= 10 ? 5 : (level >= 4 ? 4 : 3);
     }
+
+    // Spells Prepared
+    const fullCasterPrep = [0, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22];
+    config.maxPreparedSpells = fullCasterPrep[level] || 0;
+
   } else if (isHalfCaster) {
     config.isSpellcaster = true;
     config.spellSlots = [0, ...getHalfCasterSlots(level)];
     config.cantripsMax = 0;
+
+    // Spells Prepared
+    const halfCasterPrep = [0, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15];
+    config.maxPreparedSpells = halfCasterPrep[level] || 0;
+
   } else if (isWarlock) {
     config.isSpellcaster = true;
     config.isWarlock = true;
-    config.warlockMaxPrepared = getWarlockKnownSpells(level);
     config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
+    
+    // Spells Prepared
+    const warlockPrep = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16];
+    config.maxPreparedSpells = warlockPrep[level] || 0;
+    config.warlockMaxPrepared = config.maxPreparedSpells;
     
     let maxPactLevel = 1;
     if (level >= 9) maxPactLevel = 5;
@@ -1699,6 +1715,7 @@ export function getClassSpellcastingConfig(classId, level, subclassId) {
     if (level >= 13) config.spellSlots[7] = 1;
     if (level >= 15) config.spellSlots[8] = 1;
     if (level >= 17) config.spellSlots[9] = 1;
+
   } else if (isThirdCaster) {
     config.isSpellcaster = true;
     config.spellSlots = [0, ...getThirdCasterSlots(level)];
@@ -1707,6 +1724,10 @@ export function getClassSpellcastingConfig(classId, level, subclassId) {
     } else if (subclassId === 'ritter') {
       config.cantripsMax = level >= 10 ? 3 : 2;
     }
+
+    // Spells Prepared
+    const thirdCasterPrep = [0, 0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
+    config.maxPreparedSpells = thirdCasterPrep[level] || 0;
   }
 
   return config;
@@ -1734,6 +1755,9 @@ function renderSpellcastingSelection() {
     return;
   }
 
+  // Cleanup any invalid or excess spells first
+  cleanupSpells(state.character);
+
   section.style.display = 'block';
   container.innerHTML = '';
 
@@ -1747,26 +1771,24 @@ function renderSpellcastingSelection() {
 
   const activeSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
   const currentCantrips = activeSpells.filter(s => s.level === 0).length;
+  const currentPrepared = activeSpells.filter(s => s.level > 0).length;
 
-  if (config.isWarlock) {
-    const currentPrepared = activeSpells.filter(s => s.level > 0).length;
-    instruction.innerHTML = `
-      Als **${classDisplayName}** auf Stufe **${state.character.level}** kannst du **${config.cantripsMax} Zaubertricks** (bereit: <strong>${currentCantrips}</strong>) und insgesamt **${config.warlockMaxPrepared} Zauber** (bereit: <strong>${currentPrepared}</strong>) der Grade 1 bis ${config.warlockMaxLevel} (sowie eventuelle Mystic Arcanum Grade) vorbereiten.
-    `;
-  } else {
-    let prepDetails = [];
-    for (let lvl = 1; lvl <= 9; lvl++) {
-      const slots = config.spellSlots[lvl];
-      if (slots > 0) {
-        const count = activeSpells.filter(s => s.level === lvl).length;
-        prepDetails.push(`Grad ${lvl}: <strong>${count}</strong> von ${slots}`);
-      }
+  let prepDetails = [];
+  let slotsDetails = [];
+  for (let lvl = 1; lvl <= 9; lvl++) {
+    const slots = config.spellSlots[lvl];
+    if (slots > 0) {
+      const count = activeSpells.filter(s => s.level === lvl).length;
+      prepDetails.push(`Grad ${lvl}: <strong>${count}</strong>`);
+      slotsDetails.push(`Grad ${lvl}: <strong>${slots}</strong> Plätze`);
     }
-    instruction.innerHTML = `
-      Als **${classDisplayName}** auf Stufe **${state.character.level}** kannst du **${config.cantripsMax} Zaubertricks** (bereit: <strong>${currentCantrips}</strong>) und Zauber der höheren Grade entsprechend deinen Zauberplätzen vorbereiten:<br>
-      <div style="margin-top:5px; font-weight:500;">${prepDetails.join(' | ')}</div>
-    `;
   }
+
+  instruction.innerHTML = `
+    Als **${classDisplayName}** auf Stufe **${state.character.level}** kannst du **${config.cantripsMax} Zaubertricks** (bereit: <strong>${currentCantrips}</strong>) und insgesamt **${config.maxPreparedSpells} Zauber** (bereit: <strong>${currentPrepared}</strong>) vorbereiten.<br>
+    Deine Vorbereitung: <div style="display:inline-block; font-weight:500; margin-left:5px;">${prepDetails.join(' | ') || '-'}</div><br>
+    <div style="font-size:0.8rem; color:var(--color-text-muted); margin-top:3px;">Zauberplätze: ${slotsDetails.join(' | ')}</div>
+  `;
 
   let searchClassId = selectedClass.id;
   if (state.character.subclassId === 'arkaner_betrueger' || state.character.subclassId === 'ritter') {
@@ -1807,12 +1829,10 @@ function renderSpellcastingSelection() {
     counterSpan.style.fontSize = '0.8rem';
 
     const currentSelectedCount = activeSpells.filter(s => s.level === lvl).length;
-    if (config.isWarlock && !isCantrip) {
-      const totalWarlockPrep = activeSpells.filter(s => s.level > 0).length;
-      counterSpan.innerHTML = `Pool-Gesamt: <strong>${totalWarlockPrep}</strong> von ${config.warlockMaxPrepared} Zaubern`;
+    if (isCantrip) {
+      counterSpan.innerHTML = `Vorbereitet: <strong>${currentSelectedCount}</strong> von ${config.cantripsMax}`;
     } else {
-      const limit = isCantrip ? config.cantripsMax : config.spellSlots[lvl];
-      counterSpan.innerHTML = `Vorbereitet: <strong>${currentSelectedCount}</strong> von ${limit}`;
+      counterSpan.innerHTML = `Vorbereitet: <strong>${currentSelectedCount}</strong> | Pool-Gesamt: <strong>${currentPrepared}</strong> von ${config.maxPreparedSpells}`;
     }
 
     header.appendChild(title);
@@ -1862,19 +1882,10 @@ function handleSpellToggle(spell, config) {
         return;
       }
     } else {
-      if (config.isWarlock) {
-        const totalWarlockPrep = activeSpells.filter(s => s.level > 0).length;
-        if (totalWarlockPrep >= config.warlockMaxPrepared) {
-          alert(`Du kannst maximal ${config.warlockMaxPrepared} Zauber vorbereiten!`);
-          return;
-        }
-      } else {
-        const limit = config.spellSlots[spell.level];
-        const count = activeSpells.filter(s => s.level === spell.level).length;
-        if (count >= limit) {
-          alert(`Du kannst maximal ${limit} Zauber des Grads ${spell.level} vorbereiten!`);
-          return;
-        }
+      const totalPrepared = activeSpells.filter(s => s.level > 0).length;
+      if (totalPrepared >= config.maxPreparedSpells) {
+        alert(`Du kannst maximal ${config.maxPreparedSpells} Zauber vorbereiten!`);
+        return;
       }
     }
 
@@ -2810,7 +2821,8 @@ function prepareAndPrintPdf() {
     });
     spellsToShow.forEach(item => {
       const lvlText = item.level === 0 ? 'Zaubertrick' : `Grad ${item.level}`;
-      spellsHtml += `<li><strong>${item.name}</strong> (${lvlText}, ${item.school}) - ${item.details} <span style="font-size: 0.85em; color: #555;">[${item.origin}]</span></li>`;
+      const detailsForPrint = (item.details || '').replace(/\n/g, '<br>');
+      spellsHtml += `<li><strong>${item.name}</strong> (${lvlText}, ${item.school})<br><span style="font-weight: normal;">${detailsForPrint}</span> <span style="font-size: 0.85em; color: #555;">[${item.origin}]</span></li>`;
     });
   } else {
     spellsHtml = '<li>Keine Zaubersprüche bekannt</li>';
@@ -3011,6 +3023,45 @@ function initExports() {
   dom.btnExportJson.addEventListener('click', exportCharacterJson);
   dom.btnExportPdf.addEventListener('click', prepareAndPrintPdf);
   dom.btnSaveToVault.addEventListener('click', saveCharacterToVault);
+}
+
+function cleanupSpells(char) {
+  if (!char.selectedSpells) {
+    char.selectedSpells = [];
+    return;
+  }
+
+  const config = getClassSpellcastingConfig(char.classId, char.level, char.subclassId);
+  if (!config.isSpellcaster) {
+    char.selectedSpells = [];
+    return;
+  }
+
+  // Get active spell objects from the database
+  const spells = char.selectedSpells
+    .map(sid => db.getSpells().find(s => s.id === sid))
+    .filter(Boolean);
+
+  // Group into cantrips (level 0) and leveled spells (level > 0)
+  let cantrips = spells.filter(s => s.level === 0);
+  let leveled = spells.filter(s => s.level > 0);
+
+  // Filter out any leveled spells for which there are no slots available anymore
+  leveled = leveled.filter(s => s.level >= 1 && s.level <= 9 && config.spellSlots[s.level] > 0);
+
+  // Trim counts to match the maximum allowed limits
+  if (cantrips.length > config.cantripsMax) {
+    cantrips = cantrips.slice(0, config.cantripsMax);
+  }
+  if (leveled.length > config.maxPreparedSpells) {
+    leveled = leveled.slice(0, config.maxPreparedSpells);
+  }
+
+  // Re-combine spell IDs
+  char.selectedSpells = [
+    ...cantrips.map(s => s.id),
+    ...leveled.map(s => s.id)
+  ];
 }
 
 // --- D&D 2024 FEAT SELECTORS GENERATOR ---
