@@ -12,4 +12,5 @@ Hier sind die verbleibenden Aufgaben für die Weiterentwicklung des Tools:
 - [x] Auswahl von Werkzeugen im Creator-Modus unter Schritt 5 verfügbar machen.
 - [ ] Ausgewählte Kampfstil-Talente in PDF und JSON implementieren. (Auch andere Talente und Wahl-Eigenschaften unter Schritt 4 "Fähigkeiten" und dann Punkt "2. Fertigkeiten")
 - [ ] Waffen und Rüstungen mit Boni implementieren (+1, +2, +3) 
+- [ ] Waffen inklusive Angriffs- und Schadenswürfel bei PDF und JSON hinterlegen.  
 
