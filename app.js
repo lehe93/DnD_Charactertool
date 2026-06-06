@@ -39,7 +39,8 @@ let state = {
     silver: 0,
     copper: 0,
     feats: [],
-    chosenLanguages: []
+    chosenLanguages: [],
+    hitDice: ''
   },
   // Temporary wizard state
   statMethod: 'standard', // standard, pointbuy, roll
@@ -290,7 +291,8 @@ function startNewCharacter() {
     gender: '',
     height: '',
     feats: [],
-    chosenLanguages: []
+    chosenLanguages: [],
+    hitDice: ''
   };
 
   state.wizardStep = 1;
@@ -2537,6 +2539,10 @@ function exportCharacterJson() {
     state.character.name = dom.charName.value.trim() || 'D&D_Held';
   }
 
+  const cls = db.getClasses().find(c => c.id === state.character.classId);
+  const hitDie = cls ? cls.hitDie : 8;
+  state.character.hitDice = `${state.character.level || 1}W${hitDie}`;
+
   const dataStr = JSON.stringify(state.character, null, 2);
   const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
   const fileName = `${state.character.name.replace(/\s+/g, '_')}_CharacterSheet_2024.json`;
@@ -2562,6 +2568,10 @@ function saveCharacterToVault() {
     dom.charLang1 ? dom.charLang1.value : '',
     dom.charLang2 ? dom.charLang2.value : ''
   ].filter(Boolean);
+
+  const cls = db.getClasses().find(c => c.id === state.character.classId);
+  const hitDie = cls ? cls.hitDie : 8;
+  state.character.hitDice = `${state.character.level || 1}W${hitDie}`;
 
   db.saveCharacter(state.character);
   alert(`Charakter "${state.character.name}" erfolgreich im Tresor gespeichert!`);
@@ -2936,10 +2946,14 @@ function prepareAndPrintPdf() {
             </div>
           </div>
 
-          <div class="print-combat-summary" style="grid-template-columns: 1fr;">
+          <div class="print-combat-summary" style="grid-template-columns: 1fr 1fr;">
             <div class="print-combat-box" style="padding: 6px;">
-              <label>Maximale Trefferpunkte (HP Max)</label>
+              <label>Trefferpunkte (HP Max)</label>
               <span>${calculateHP(cls, totalStats.con, char.level, bg, race, char.feats)}</span>
+            </div>
+            <div class="print-combat-box" style="padding: 6px;">
+              <label>Trefferwürfel (Hit Dice)</label>
+              <span>${char.level}W${cls.hitDie || 8}</span>
             </div>
           </div>
 
