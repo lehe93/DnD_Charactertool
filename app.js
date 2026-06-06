@@ -14,6 +14,7 @@ let state = {
   character: {
     id: null,
     name: '',
+    playerName: '',
     raceId: '',
     subraceId: '',
     classId: '',
@@ -150,6 +151,7 @@ const dom = {
   
   // Details & Export (Step 6)
   charName: document.getElementById('char-name'),
+  charPlayer: document.getElementById('char-player'),
   charLevel: document.getElementById('char-level'),
   charAlignment: document.getElementById('char-alignment'),
   charBackground: document.getElementById('char-background'),
@@ -269,6 +271,7 @@ function startNewCharacter() {
   state.character = {
     id: null,
     name: '',
+    playerName: '',
     raceId: '',
     subraceId: '',
     classId: '',
@@ -299,6 +302,7 @@ function startNewCharacter() {
   updateWizardProgress();
   
   dom.charName.value = '';
+  if (dom.charPlayer) dom.charPlayer.value = '';
   dom.charLevel.value = 1;
   if (dom.creatorCharLevel) dom.creatorCharLevel.value = 1;
   if (dom.coinPlatinum) dom.coinPlatinum.value = 0;
@@ -435,6 +439,7 @@ function loadCharacterIntoCreator(charId) {
   if (!char) return;
 
   state.character = JSON.parse(JSON.stringify(char));
+  if (state.character.playerName === undefined) state.character.playerName = '';
   if (state.character.platinum === undefined) state.character.platinum = 0;
   if (state.character.feats === undefined) state.character.feats = [];
   if (state.character.gold === undefined) state.character.gold = 0;
@@ -459,6 +464,7 @@ function loadCharacterIntoCreator(charId) {
 
   // Populate UI
   dom.charName.value = state.character.name || '';
+  if (dom.charPlayer) dom.charPlayer.value = state.character.playerName || '';
   dom.charLevel.value = state.character.level || 1;
   if (dom.creatorCharLevel) dom.creatorCharLevel.value = state.character.level || 1;
   if (dom.coinPlatinum) dom.coinPlatinum.value = state.character.platinum;
@@ -732,6 +738,9 @@ function validateCurrentStep() {
         return false;
       }
       state.character.name = name;
+      if (dom.charPlayer) {
+        state.character.playerName = dom.charPlayer.value.trim();
+      }
       state.character.level = parseInt(dom.charLevel.value) || 1;
 
       // Validate subclass on final step if level >= 3
@@ -2535,6 +2544,22 @@ function calculateAC(inventory, dexMod) {
 
 // --- FILE EXPORTS & PRINT PDF LAYOUT GENERATOR ---
 function exportCharacterJson() {
+  if (state.wizardStep === 6) {
+    state.character.name = dom.charName.value.trim() || 'Held';
+    if (dom.charPlayer) state.character.playerName = dom.charPlayer.value.trim();
+    state.character.level = parseInt(dom.charLevel.value) || 1;
+    state.character.alignment = dom.charAlignment.value;
+    state.character.background = dom.charBackground.value;
+    state.character.appearance = dom.charAppearance.value;
+    state.character.backstory = dom.charBackstory.value;
+    state.character.gender = dom.charGender.value;
+    state.character.height = dom.charHeight.value;
+    state.character.chosenLanguages = [
+      dom.charLang1 ? dom.charLang1.value : '',
+      dom.charLang2 ? dom.charLang2.value : ''
+    ].filter(Boolean);
+  }
+
   if (!state.character.name) {
     state.character.name = dom.charName.value.trim() || 'D&D_Held';
   }
@@ -2557,6 +2582,7 @@ function saveCharacterToVault() {
   if (!validateCurrentStep()) return;
   
   state.character.name = dom.charName.value.trim() || 'Held';
+  if (dom.charPlayer) state.character.playerName = dom.charPlayer.value.trim();
   state.character.level = parseInt(dom.charLevel.value) || 1;
   state.character.alignment = dom.charAlignment.value;
   state.character.background = dom.charBackground.value;
@@ -2581,6 +2607,22 @@ function saveCharacterToVault() {
 function prepareAndPrintPdf() {
   const printSheet = document.getElementById('print-character-sheet');
   if (!printSheet) return;
+
+  if (state.wizardStep === 6) {
+    state.character.name = dom.charName.value.trim() || 'Held';
+    if (dom.charPlayer) state.character.playerName = dom.charPlayer.value.trim();
+    state.character.level = parseInt(dom.charLevel.value) || 1;
+    state.character.alignment = dom.charAlignment.value;
+    state.character.background = dom.charBackground.value;
+    state.character.appearance = dom.charAppearance.value;
+    state.character.backstory = dom.charBackstory.value;
+    state.character.gender = dom.charGender.value;
+    state.character.height = dom.charHeight.value;
+    state.character.chosenLanguages = [
+      dom.charLang1 ? dom.charLang1.value : '',
+      dom.charLang2 ? dom.charLang2.value : ''
+    ].filter(Boolean);
+  }
 
   const char = state.character;
   const race = db.getRaces().find(r => r.id === char.raceId) || { name: char.raceId };
@@ -2873,7 +2915,7 @@ function prepareAndPrintPdf() {
             <label>Hintergrund (2024 Regeln)</label>
           </div>
           <div class="print-meta-item">
-            <span>Spieler</span>
+            <span>${char.playerName || ''}</span>
             <label>Spielername</label>
           </div>
           <div class="print-meta-item">
