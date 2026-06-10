@@ -41,7 +41,15 @@ let state = {
     copper: 0,
     feats: [],
     chosenLanguages: [],
-    hitDice: ''
+    hitDice: '',
+    startingClassGearChoice: '',
+    startingBgGearChoice: '',
+    startingClassGearItemsAdded: [],
+    startingBgGearItemsAdded: [],
+    startingClassGoldAdded: 0,
+    startingBgGoldAdded: 0,
+    startingClassChoiceSelections: {},
+    startingBgChoiceSelections: {}
   },
   // Temporary wizard state
   statMethod: 'standard', // standard, pointbuy, roll
@@ -295,7 +303,15 @@ function startNewCharacter() {
     height: '',
     feats: [],
     chosenLanguages: [],
-    hitDice: ''
+    hitDice: '',
+    startingClassGearChoice: '',
+    startingBgGearChoice: '',
+    startingClassGearItemsAdded: [],
+    startingBgGearItemsAdded: [],
+    startingClassGoldAdded: 0,
+    startingBgGoldAdded: 0,
+    startingClassChoiceSelections: {},
+    startingBgChoiceSelections: {}
   };
 
   state.wizardStep = 1;
@@ -447,6 +463,14 @@ function loadCharacterIntoCreator(charId) {
   if (state.character.silver === undefined) state.character.silver = 0;
   if (state.character.copper === undefined) state.character.copper = 0;
   if (state.character.chosenLanguages === undefined) state.character.chosenLanguages = [];
+  if (state.character.startingClassGearChoice === undefined) state.character.startingClassGearChoice = '';
+  if (state.character.startingBgGearChoice === undefined) state.character.startingBgGearChoice = '';
+  if (state.character.startingClassGearItemsAdded === undefined) state.character.startingClassGearItemsAdded = [];
+  if (state.character.startingBgGearItemsAdded === undefined) state.character.startingBgGearItemsAdded = [];
+  if (state.character.startingClassGoldAdded === undefined) state.character.startingClassGoldAdded = 0;
+  if (state.character.startingBgGoldAdded === undefined) state.character.startingBgGoldAdded = 0;
+  if (state.character.startingClassChoiceSelections === undefined) state.character.startingClassChoiceSelections = {};
+  if (state.character.startingBgChoiceSelections === undefined) state.character.startingBgChoiceSelections = {};
 
   // Sanitize backgroundBonusChoice for backwards compatibility
   if (!state.character.backgroundBonusChoice) {
@@ -624,6 +648,9 @@ function updateWizardProgress() {
   } else if (state.wizardStep === 5) {
     renderEquipmentCatalog();
     renderInventory();
+    renderStartingEquipmentSelectors();
+  } else if (state.wizardStep === 6) {
+    renderEquipManager();
   }
 
   updateLivePreview();
@@ -1978,27 +2005,32 @@ function renderEquipmentCatalog() {
   }
 
   filteredItems.forEach(item => {
+    const isProficient = isCharacterProficientWithItem(state.character, item);
     const card = document.createElement('div');
-    card.className = 'eq-catalog-card';
+    card.className = `eq-catalog-card ${isProficient ? '' : 'not-proficient'}`;
     
     let detailsText = item.details || '';
     if (item.category === 'Waffe' && item.mastery) {
       detailsText = `[Waffenmeisterung: ${item.mastery}] ${detailsText}`;
     }
 
+    const warningBadge = isProficient ? '' : `<span style="display:inline-block; background:#dc3545; color:white; border-radius:4px; padding:1px 6px; font-size:0.65rem; font-weight:700; margin-left:5px; vertical-align:middle;">Nicht geübt</span>`;
+
     card.innerHTML = `
       <div class="eq-info">
-        <h5>${item.name || 'Unbekannt'} <span class="badge-default">${item.category || 'Gegenstand'}</span></h5>
+        <h5>${item.name || 'Unbekannt'} <span class="badge-default">${item.category || 'Gegenstand'}</span>${warningBadge}</h5>
         <p class="eq-desc">${detailsText}</p>
         <p class="eq-meta">${item.weight || 0} kg</p>
       </div>
-      <button class="btn-add-eq" data-id="${item.id}"><i class="fa-solid fa-plus"></i></button>
+      <button class="btn-add-eq" data-id="${item.id}" ${isProficient ? '' : 'disabled'}><i class="fa-solid ${isProficient ? 'fa-plus' : 'fa-ban'}"></i></button>
     `;
 
-    card.querySelector('.btn-add-eq').addEventListener('click', (e) => {
-      e.stopPropagation();
-      addItemToInventory(item);
-    });
+    if (isProficient) {
+      card.querySelector('.btn-add-eq').addEventListener('click', (e) => {
+        e.stopPropagation();
+        addItemToInventory(item);
+      });
+    }
 
     container.appendChild(card);
   });
@@ -2009,13 +2041,80 @@ function addItemToInventory(item) {
   if (existing) {
     existing.quantity = (existing.quantity || 1) + 1;
   } else {
+    // Determine default equipped state
+    let equipped = true;
+    const nameLower = (item.name || '').toLowerCase();
+    const isShield = item.armorType === 'shield' || item.id === 'shield' || nameLower.includes('schild') || nameLower.includes('shield');
+    
+    if (item.category === 'Rüstung' && !isShield) {
+      // Check if we already have an armor
+      const otherArmors = state.character.inventory.filter(i => {
+        const iNameLower = (i.name || '').toLowerCase();
+        const iIsShield = i.armorType === 'shield' || i.id === 'shield' || iNameLower.includes('schild') || iNameLower.includes('shield');
+        return i.category === 'Rüstung' && !iIsShield;
+      });
+
+      if (otherArmors.length > 0) {
+        // Helper to determine base AC
+        const getArmorBaseAC = (itm) => {
+          const id = itm.id || '';
+          const name = (itm.name || '').toLowerCase();
+          if (id.startsWith('padded_armor') || name.includes('gepolstert')) return 11;
+          if (id.startsWith('studded_leather_armor') || name.includes('beschlagene')) return 12;
+          if (id.startsWith('leather_armor') || name.includes('leder')) return 11;
+          if (id.startsWith('hide_armor') || name.includes('fell')) return 12;
+          if (id.startsWith('chain_shirt') || name.includes('kettenhemd')) return 13;
+          if (id.startsWith('scale_mail') || name.includes('schuppen')) return 14;
+          if (id.startsWith('breastplate') || name.includes('brustplatte')) return 14;
+          if (id.startsWith('half_plate') || name.includes('plattenpanzer')) return 15;
+          if (id.startsWith('ring_mail') || name.includes('ringpanzer')) return 14;
+          if (id.startsWith('chain_mail') || name.includes('kettenpanzer')) return 16;
+          if (id.startsWith('splint_armor') || name.includes('schienenpanzer')) return 17;
+          if (id.startsWith('plate_armor') || name.includes('ritter') || name.includes('plate')) return 18;
+          if (itm.armorType === 'light') return 11;
+          if (itm.armorType === 'medium') return 13;
+          if (itm.armorType === 'heavy') return 16;
+          return 10;
+        };
+
+        const newBase = getArmorBaseAC(item);
+        const newBonus = item.bonus || 0;
+        const newTotalValue = newBase + newBonus;
+
+        let bestExistingVal = -1;
+        otherArmors.forEach(a => {
+          if (a.equipped !== false) {
+            const aBase = getArmorBaseAC(a);
+            const aBonus = a.bonus || 0;
+            const aVal = aBase + aBonus;
+            if (aVal > bestExistingVal) {
+              bestExistingVal = aVal;
+            }
+          }
+        });
+
+        if (newTotalValue > bestExistingVal) {
+          // The new one is better! Equip new, unequip all others
+          equipped = true;
+          otherArmors.forEach(a => { a.equipped = false; });
+        } else {
+          // The existing one is better. Do not equip new.
+          equipped = false;
+        }
+      }
+    }
+
     const invItem = {
       id: item.id,
       name: item.name,
       category: item.category,
       weight: item.weight,
       details: item.details,
-      quantity: 1
+      weaponType: item.weaponType || '',
+      armorType: item.armorType || '',
+      bonus: item.bonus || 0,
+      quantity: 1,
+      equipped: equipped
     };
     if (item.mastery) {
       invItem.mastery = item.mastery;
@@ -2031,6 +2130,331 @@ function removeItemFromInventory(itemId) {
   state.character.inventory = state.character.inventory.filter(item => item.id !== itemId);
   renderInventory();
   updateLivePreview();
+}
+
+function applyStartingEquipment(category, option, subSelections = {}) {
+  const isClass = category === 'class';
+  
+  // 1. Remove previous items of this category
+  const previousItemsAdded = isClass ? state.character.startingClassGearItemsAdded : state.character.startingBgGearItemsAdded;
+  if (previousItemsAdded && previousItemsAdded.length > 0) {
+    previousItemsAdded.forEach(prev => {
+      const invIndex = state.character.inventory.findIndex(i => i.id === prev.id);
+      if (invIndex > -1) {
+        const item = state.character.inventory[invIndex];
+        item.quantity = (item.quantity || 1) - prev.quantity;
+        if (item.quantity <= 0) {
+          state.character.inventory.splice(invIndex, 1);
+        }
+      }
+    });
+  }
+  
+  // 2. Remove previous gold of this category
+  const previousGoldAdded = isClass ? state.character.startingClassGoldAdded : state.character.startingBgGoldAdded;
+  if (previousGoldAdded) {
+    state.character.gold = Math.max(0, (state.character.gold || 0) - previousGoldAdded);
+  }
+  
+  // Clear tracking variables
+  if (isClass) {
+    state.character.startingClassGearChoice = '';
+    state.character.startingClassGearItemsAdded = [];
+    state.character.startingClassGoldAdded = 0;
+    state.character.startingClassChoiceSelections = subSelections;
+  } else {
+    state.character.startingBgGearChoice = '';
+    state.character.startingBgGearItemsAdded = [];
+    state.character.startingBgGoldAdded = 0;
+    state.character.startingBgChoiceSelections = subSelections;
+  }
+  
+  if (!option) {
+    renderInventory();
+    updateLivePreview();
+    return;
+  }
+  
+  // 3. Get equipment definition
+  const allEq = db.getEquipment();
+  let gearDef = null;
+  if (isClass) {
+    const classStartGear = db.getClassStartingEquipment();
+    gearDef = classStartGear[state.character.classId] ? classStartGear[state.character.classId][option] : null;
+  } else {
+    const bgStartGear = db.getBackgroundStartingEquipment();
+    gearDef = bgStartGear[state.character.backgroundId] ? bgStartGear[state.character.backgroundId][option] : null;
+  }
+  
+  if (!gearDef) {
+    renderInventory();
+    updateLivePreview();
+    return;
+  }
+  
+  // 4. Add new gold
+  const goldToAdd = gearDef.gold || 0;
+  state.character.gold = (state.character.gold || 0) + goldToAdd;
+  if (isClass) {
+    state.character.startingClassGoldAdded = goldToAdd;
+    state.character.startingClassGearChoice = option;
+  } else {
+    state.character.startingBgGoldAdded = goldToAdd;
+    state.character.startingBgGearChoice = option;
+  }
+  
+  // 5. Add new items
+  const itemsToAdd = [];
+  
+  // Copy fixed items
+  if (gearDef.items) {
+    gearDef.items.forEach(itm => {
+      itemsToAdd.push({ id: itm.id, quantity: itm.quantity });
+    });
+  }
+  
+  // Copy subSelections
+  if (gearDef.choices && subSelections) {
+    gearDef.choices.forEach(ch => {
+      const selectedId = subSelections[ch.id];
+      if (selectedId) {
+        itemsToAdd.push({ id: selectedId, quantity: 1 });
+      }
+    });
+  }
+  
+  const trackingAdded = [];
+  itemsToAdd.forEach(itm => {
+    const dbItem = allEq.find(i => i.id === itm.id);
+    if (dbItem) {
+      const existing = state.character.inventory.find(i => i.id === dbItem.id);
+      if (existing) {
+        existing.quantity = (existing.quantity || 1) + itm.quantity;
+      } else {
+        let equipped = true;
+        const nameLower = (dbItem.name || '').toLowerCase();
+        const isShield = dbItem.armorType === 'shield' || dbItem.id === 'shield' || nameLower.includes('schild') || nameLower.includes('shield');
+        
+        if (dbItem.category === 'Rüstung' && !isShield) {
+          const otherArmors = state.character.inventory.filter(i => {
+            const iNameLower = (i.name || '').toLowerCase();
+            const iIsShield = i.armorType === 'shield' || i.id === 'shield' || iNameLower.includes('schild') || iNameLower.includes('shield');
+            return i.category === 'Rüstung' && !iIsShield;
+          });
+          if (otherArmors.length > 0) {
+            equipped = false;
+          }
+        }
+        
+        const invItem = {
+          id: dbItem.id,
+          name: dbItem.name,
+          category: dbItem.category,
+          weight: dbItem.weight,
+          details: dbItem.details,
+          weaponType: dbItem.weaponType || '',
+          armorType: dbItem.armorType || '',
+          bonus: dbItem.bonus || 0,
+          quantity: itm.quantity,
+          equipped: equipped
+        };
+        if (dbItem.mastery) {
+          invItem.mastery = dbItem.mastery;
+        }
+        state.character.inventory.push(invItem);
+      }
+      trackingAdded.push({ id: dbItem.id, quantity: itm.quantity });
+    }
+  });
+  
+  if (isClass) {
+    state.character.startingClassGearItemsAdded = trackingAdded;
+  } else {
+    state.character.startingBgGearItemsAdded = trackingAdded;
+  }
+  
+  renderInventory();
+  updateLivePreview();
+}
+
+function renderStartingEquipmentSelectors() {
+  const container = document.getElementById('starting-equipment-selectors');
+  if (!container) return;
+
+  const classId = state.character.classId;
+  const backgroundId = state.character.backgroundId;
+
+  if (!classId && !backgroundId) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 10px; color: var(--color-text-muted);">
+        <i class="fa-solid fa-circle-info"></i> Bitte wähle zuerst eine Klasse und eine Herkunft aus (Schritt 1 & 2), um die Startausrüstungsoptionen zu sehen.
+      </div>
+    `;
+    return;
+  }
+
+  const allEq = db.getEquipment();
+  const classStartGear = db.getClassStartingEquipment();
+  const bgStartGear = db.getBackgroundStartingEquipment();
+
+  const classDef = classStartGear[classId];
+  const bgDef = bgStartGear[backgroundId];
+
+  let html = `
+    <h4 style="margin-top: 0; color: var(--color-text-bright); border-bottom: 1px solid var(--color-border); padding-bottom: 8px; margin-bottom: 15px;">
+      <i class="fa-solid fa-gift" style="color: var(--color-accent);"></i> Startausrüstung (D&D 2024 Regeln)
+    </h4>
+    <div class="starting-gear-grid">
+  `;
+
+  // --- CLASS SECTION ---
+  html += `<div class="starting-gear-section">`;
+  if (classId && classDef) {
+    const className = db.getClasses().find(c => c.id === classId)?.name || classId;
+    html += `
+      <h4><i class="fa-solid fa-shield-halved"></i> Klasse: ${className}</h4>
+      <div class="starting-gear-cards">
+    `;
+    for (const optKey of Object.keys(classDef)) {
+      const opt = classDef[optKey];
+      const isActive = state.character.startingClassGearChoice === optKey;
+      html += `
+        <div class="starting-gear-card ${isActive ? 'active' : ''}" data-cat="class" data-opt="${optKey}">
+          <div class="starting-gear-card-header">
+            <span class="starting-gear-card-title">Option ${optKey}</span>
+            <span class="starting-gear-card-badge">${opt.gold > 0 ? '+' + opt.gold + ' GM' : 'Kein Gold'}</span>
+          </div>
+          <div class="starting-gear-card-desc">${opt.description}</div>
+      `;
+      if (isActive && opt.choices) {
+        html += `<div class="starting-gear-choice-selects" onclick="event.stopPropagation();">`;
+        opt.choices.forEach(ch => {
+          html += `
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>${ch.name}</label>
+              <select class="starting-gear-subselect" data-choice-id="${ch.id}" data-cat="class">
+          `;
+          ch.options.forEach(optId => {
+            const itemObj = allEq.find(i => i.id === optId);
+            const itemName = itemObj ? itemObj.name : optId;
+            const isSel = state.character.startingClassChoiceSelections[ch.id] === optId;
+            html += `<option value="${optId}" ${isSel ? 'selected' : ''}>${itemName}</option>`;
+          });
+          html += `
+              </select>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  } else {
+    html += `
+      <h4><i class="fa-solid fa-shield-halved"></i> Klasse</h4>
+      <div style="padding: 15px; text-align: center; color: var(--color-text-muted); background-color: var(--color-bg-darker); border: 1px dashed var(--color-border); border-radius: var(--border-radius);">
+        Keine Klasse gewählt.
+      </div>
+    `;
+  }
+  html += `</div>`;
+
+  // --- BACKGROUND SECTION ---
+  html += `<div class="starting-gear-section">`;
+  if (backgroundId && bgDef) {
+    const bgName = db.getBackgrounds().find(bg => bg.id === backgroundId)?.name || backgroundId;
+    html += `
+      <h4><i class="fa-solid fa-compass"></i> Herkunft: ${bgName}</h4>
+      <div class="starting-gear-cards">
+    `;
+    for (const optKey of Object.keys(bgDef)) {
+      const opt = bgDef[optKey];
+      const isActive = state.character.startingBgGearChoice === optKey;
+      html += `
+        <div class="starting-gear-card ${isActive ? 'active' : ''}" data-cat="bg" data-opt="${optKey}">
+          <div class="starting-gear-card-header">
+            <span class="starting-gear-card-title">Option ${optKey}</span>
+            <span class="starting-gear-card-badge">${opt.gold > 0 ? '+' + opt.gold + ' GM' : 'Kein Gold'}</span>
+          </div>
+          <div class="starting-gear-card-desc">${opt.description}</div>
+      `;
+      if (isActive && opt.choices) {
+        html += `<div class="starting-gear-choice-selects" onclick="event.stopPropagation();">`;
+        opt.choices.forEach(ch => {
+          html += `
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>${ch.name}</label>
+              <select class="starting-gear-subselect" data-choice-id="${ch.id}" data-cat="bg">
+          `;
+          ch.options.forEach(optId => {
+            const itemObj = allEq.find(i => i.id === optId);
+            const itemName = itemObj ? itemObj.name : optId;
+            const isSel = state.character.startingBgChoiceSelections[ch.id] === optId;
+            html += `<option value="${optId}" ${isSel ? 'selected' : ''}>${itemName}</option>`;
+          });
+          html += `
+              </select>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  } else {
+    html += `
+      <h4><i class="fa-solid fa-compass"></i> Herkunft</h4>
+      <div style="padding: 15px; text-align: center; color: var(--color-text-muted); background-color: var(--color-bg-darker); border: 1px dashed var(--color-border); border-radius: var(--border-radius);">
+        Keine Herkunft gewählt.
+      </div>
+    `;
+  }
+  html += `</div>`;
+
+  html += `
+    </div>
+  `;
+
+  container.innerHTML = html;
+
+  container.querySelectorAll('.starting-gear-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const cat = card.getAttribute('data-cat');
+      const opt = card.getAttribute('data-opt');
+      const isClass = cat === 'class';
+      
+      const def = isClass ? classDef[opt] : bgDef[opt];
+      const selections = {};
+      if (def && def.choices) {
+        def.choices.forEach(ch => {
+          selections[ch.id] = ch.options[0];
+        });
+      }
+      
+      applyStartingEquipment(cat, opt, selections);
+      renderStartingEquipmentSelectors();
+    });
+  });
+
+  container.querySelectorAll('.starting-gear-subselect').forEach(sel => {
+    sel.addEventListener('change', (e) => {
+      const cat = sel.getAttribute('data-cat');
+      const choiceId = sel.getAttribute('data-choice-id');
+      const val = e.target.value;
+      const isClass = cat === 'class';
+      
+      if (isClass) {
+        const selections = { ...state.character.startingClassChoiceSelections, [choiceId]: val };
+        applyStartingEquipment('class', state.character.startingClassGearChoice, selections);
+      } else {
+        const selections = { ...state.character.startingBgChoiceSelections, [choiceId]: val };
+        applyStartingEquipment('bg', state.character.startingBgGearChoice, selections);
+      }
+      renderStartingEquipmentSelectors();
+    });
+  });
 }
 
 function renderInventory() {
@@ -2083,6 +2507,73 @@ function renderInventory() {
   });
 
   dom.invTotalWeight.innerText = totalWeight.toFixed(1);
+}
+
+function renderEquipManager() {
+  const container = document.getElementById('equip-manager-container');
+  if (!container) return;
+
+  // Filter weapons, armor, and shields from inventory
+  const items = state.character.inventory.filter(item => item.category === 'Waffe' || item.category === 'Rüstung');
+  container.innerHTML = '';
+
+  if (items.length === 0) {
+    container.innerHTML = '<div class="empty-inventory" style="grid-column: 1 / -1; text-align: center; color: var(--color-text-muted);">Keine Waffen oder Rüstungen im Inventar zum Ausrüsten.</div>';
+    return;
+  }
+
+  items.forEach(item => {
+    // Determine equipped state (default to true if not explicitly false)
+    if (item.equipped === undefined) {
+      item.equipped = true;
+    }
+
+    const card = document.createElement('div');
+    card.className = `equip-checkbox-card ${item.equipped ? 'selected' : ''}`;
+    
+    card.innerHTML = `
+      <input type="checkbox" data-id="${item.id}" ${item.equipped ? 'checked' : ''}>
+      <div class="equip-info">
+        <strong style="color: var(--color-text-bright);">${item.name}</strong>
+        <span style="font-size: 0.75rem; color: var(--color-text-muted);">${item.details || ''}</span>
+      </div>
+      <div class="equip-badge badge-default">${item.category}</div>
+    `;
+
+    // Click handler to toggle equipped state
+    card.addEventListener('click', (e) => {
+      const checkbox = card.querySelector('input[type="checkbox"]');
+      if (e.target !== checkbox) {
+        checkbox.checked = !checkbox.checked;
+        checkbox.dispatchEvent(new Event('change'));
+      }
+    });
+
+    card.querySelector('input[type="checkbox"]').addEventListener('change', (e) => {
+      const isChecked = e.target.checked;
+      
+      // If it is an armor (non-shield), we must unequip all other armors!
+      const nameLower = (item.name || '').toLowerCase();
+      const isShield = item.armorType === 'shield' || item.id === 'shield' || nameLower.includes('schild') || nameLower.includes('shield');
+      if (item.category === 'Rüstung' && !isShield && isChecked) {
+        state.character.inventory.forEach(invItem => {
+          const invNameLower = (invItem.name || '').toLowerCase();
+          const invIsShield = invItem.armorType === 'shield' || invItem.id === 'shield' || invNameLower.includes('schild') || invNameLower.includes('shield');
+          if (invItem.category === 'Rüstung' && !invIsShield && invItem.id !== item.id) {
+            invItem.equipped = false;
+          }
+        });
+      }
+
+      item.equipped = isChecked;
+      
+      // Re-render and update live preview
+      renderEquipManager();
+      updateLivePreview();
+    });
+
+    container.appendChild(card);
+  });
 }
 
 // --- LIVE PREVIEW SIDEBAR UPDATES ---
@@ -2177,6 +2668,7 @@ function updateLivePreview() {
           spellsToShow.push({
             name: spell.name,
             level: spell.level,
+            page: spell.page,
             origin: `${originName}${lvlText} (Attribut: ${ABILITY_ABBREVIATIONS[ability.toLowerCase()] || ability.toUpperCase()})`
           });
         }
@@ -2204,6 +2696,7 @@ function updateLivePreview() {
         spellsToShow.push({
           name: spell.name,
           level: spell.level,
+          page: spell.page,
           origin: cls ? cls.name : 'Klasse'
         });
       }
@@ -2226,6 +2719,7 @@ function updateLivePreview() {
           spellsToShow.push({
             name: spell.name,
             level: spell.level,
+            page: spell.page,
             origin: `Talent: ${featObj.name} (Attribut: ${ABILITY_ABBREVIATIONS[abilityKey.toLowerCase()] || abilityKey.toUpperCase()})`
           });
         }
@@ -2268,10 +2762,12 @@ function updateLivePreview() {
     spellsToShow.forEach(item => {
       const li = document.createElement('li');
       const lvlText = item.level === 0 ? 'Trick' : `Grad ${item.level}`;
-      li.innerHTML = `<strong>${item.name}</strong> <span style="font-size:0.7rem; color:var(--color-accent)">(${lvlText})</span> <span style="font-size:0.75rem; color:var(--color-text-muted);">(${item.origin})</span>`;
+      const pageText = item.page ? ` (S. ${item.page})` : '';
+      li.innerHTML = `<strong>${item.name}</strong>${pageText} <span style="font-size:0.7rem; color:var(--color-accent)">(${lvlText})</span> <span style="font-size:0.75rem; color:var(--color-text-muted);">(${item.origin})</span>`;
       dom.prevSpellsList.appendChild(li);
     });
   }
+
 
   // Features list
   dom.prevFeaturesList.innerHTML = '';
@@ -2385,6 +2881,29 @@ function updateLivePreview() {
     });
   }
 
+  // Proficiencies preview
+  const prevProfsList = document.getElementById('prev-proficiencies-list');
+  if (prevProfsList) {
+    prevProfsList.innerHTML = '';
+    const armorProfs = getCharacterArmorProficiencies(state.character);
+    const weaponProfs = getCharacterWeaponProficiencies(state.character);
+    
+    if (armorProfs.length === 0 && weaponProfs.length === 0) {
+      prevProfsList.innerHTML = '<li class="empty-list-text">Keine Vertrautheiten</li>';
+    } else {
+      if (armorProfs.length > 0) {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>Rüstung:</strong> ${armorProfs.join(', ')}`;
+        prevProfsList.appendChild(li);
+      }
+      if (weaponProfs.length > 0) {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>Waffen:</strong> ${weaponProfs.join(', ')}`;
+        prevProfsList.appendChild(li);
+      }
+    }
+  }
+
   // Languages preview
   const prevLangsList = document.getElementById('prev-languages-list');
   if (prevLangsList) {
@@ -2406,6 +2925,150 @@ function updateLivePreview() {
 }
 
 // --- D&D FORMULAS HELPERS ---
+function getCharacterArmorProficiencies(char) {
+  if (!char || !char.classId) return [];
+  const cls = db.getClasses().find(c => c.id === char.classId);
+  if (!cls) return [];
+  
+  let profs = [...(cls.armorProficiencies || [])];
+  
+  // Subclass College of Valor (wagemut) for Bard level >= 3
+  if (char.classId === 'bard' && (char.level || 1) >= 3 && char.subclassId === 'wagemut') {
+    if (!profs.includes('Mittelschwere Rüstung')) profs.push('Mittelschwere Rüstung');
+    if (!profs.includes('Schilde')) profs.push('Schilde');
+  }
+  
+  // Feats
+  if (char.feats) {
+    char.feats.forEach(f => {
+      if (f.featId === 'lightly_armored') {
+        if (!profs.includes('Leichte Rüstung')) profs.push('Leichte Rüstung');
+        if (!profs.includes('Schilde')) profs.push('Schilde');
+      }
+      if (f.featId === 'moderately_armored') {
+        if (!profs.includes('Mittelschwere Rüstung')) profs.push('Mittelschwere Rüstung');
+        if (!profs.includes('Schilde')) profs.push('Schilde');
+      }
+      if (f.featId === 'heavily_armored') {
+        if (!profs.includes('Schwere Rüstung')) profs.push('Schwere Rüstung');
+      }
+    });
+  }
+  
+  // Clean up 'Keine Rüstung' if any real armor proficiencies were granted
+  if (profs.length > 1 && profs.includes('Keine Rüstung')) {
+    profs = profs.filter(p => p !== 'Keine Rüstung');
+  }
+  
+  return profs;
+}
+
+function getCharacterWeaponProficiencies(char) {
+  if (!char || !char.classId) return [];
+  const cls = db.getClasses().find(c => c.id === char.classId);
+  if (!cls) return [];
+  
+  let profs = [...(cls.weaponProficiencies || [])];
+  
+  // Subclass College of Valor (wagemut) for Bard level >= 3
+  if (char.classId === 'bard' && (char.level || 1) >= 3 && char.subclassId === 'wagemut') {
+    if (!profs.includes('Kriegswaffen')) profs.push('Kriegswaffen');
+  }
+  
+  // Feats
+  if (char.feats) {
+    char.feats.forEach(f => {
+      if (f.featId === 'weapon_master_general') {
+        if (!profs.includes('Kriegswaffen')) profs.push('Kriegswaffen');
+      }
+    });
+  }
+  
+  return profs;
+}
+
+function isCharacterProficientWithItem(char, item) {
+  if (!item) return true;
+  if (!char || !char.classId) return true;
+  
+  const armorProfs = getCharacterArmorProficiencies(char);
+  const weaponProfs = getCharacterWeaponProficiencies(char);
+  
+  if (item.category === 'Waffe') {
+    // If character is proficient with all martial weapons, they are also proficient with simple weapons
+    const hasMartial = weaponProfs.includes('Kriegswaffen');
+    const hasSimple = weaponProfs.includes('Einfache Waffen');
+    
+    if (hasMartial) {
+      return true;
+    }
+    
+    if (item.weaponType === 'simple' && hasSimple) {
+      return true;
+    }
+    
+    if (item.weaponType === 'martial' && hasMartial) {
+      return true;
+    }
+    
+    // Check specific name matches (for backward compatibility / legacy list)
+    if (weaponProfs.includes(item.name)) {
+      return true;
+    }
+    
+    // D&D 2024 Monks: Simple Weapons & Martial weapons with Light property
+    if (char.classId === 'monk') {
+      const isSimple = item.weaponType === 'simple';
+      const isMartial = item.weaponType === 'martial';
+      const isLight = (item.details || '').toLowerCase().includes('leicht');
+      if (isSimple || (isMartial && isLight)) {
+        return true;
+      }
+    }
+    
+    // D&D 2024 Rogues: Simple Weapons & Martial weapons with Finesse or Light
+    if (char.classId === 'rogue') {
+      const isSimple = item.weaponType === 'simple';
+      const isMartial = item.weaponType === 'martial';
+      const isFinesse = (item.details || '').toLowerCase().includes('finesse');
+      const isLight = (item.details || '').toLowerCase().includes('leicht');
+      if (isSimple || (isMartial && (isFinesse || isLight))) {
+        return true;
+      }
+    }
+    
+    return false;
+  }
+  
+  if (item.category === 'Rüstung') {
+    // Check shields
+    const isShield = item.armorType === 'shield' || item.id === 'shield' || item.name.toLowerCase().includes('schild');
+    if (isShield) {
+      return armorProfs.includes('Schilde');
+    }
+    
+    // Check armor types
+    if (item.armorType === 'light' && armorProfs.includes('Leichte Rüstung')) {
+      return true;
+    }
+    if (item.armorType === 'medium' && armorProfs.includes('Mittelschwere Rüstung')) {
+      return true;
+    }
+    if (item.armorType === 'heavy' && armorProfs.includes('Schwere Rüstung')) {
+      return true;
+    }
+    
+    // Specific name match
+    if (armorProfs.includes(item.name)) {
+      return true;
+    }
+    
+    return false;
+  }
+  
+  return true;
+}
+
 function calculateTotalStats(char) {
   const choice = char.backgroundBonusChoice || { mode: 'two_one' };
   const mode = choice.mode || 'two_one';
@@ -2516,31 +3179,89 @@ function calculateHP(classObj, conVal, level, backgroundObj, raceObj, feats = nu
 function calculateAC(inventory, dexMod) {
   let armorAC = 10 + dexMod;
   let hasShield = false;
+  let maxShieldBonus = 0;
 
   if (inventory && inventory.length > 0) {
     inventory.forEach(item => {
+      if (item.equipped === false) return;
       if (item.category === 'Rüstung') {
-        const name = item.name.toLowerCase();
-        if (name.includes('lederrüstung') || name.includes('leather')) {
-          armorAC = Math.max(armorAC, 11 + dexMod);
-        } else if (name.includes('kettenhemd') || name.includes('shirt')) {
-          armorAC = Math.max(armorAC, 13 + Math.min(2, dexMod));
-        } else if (name.includes('schuppen') || name.includes('scale')) {
-          armorAC = Math.max(armorAC, 14 + Math.min(2, dexMod));
-        } else if (name.includes('kettenpanzer') || name.includes('chain mail')) {
-          armorAC = Math.max(armorAC, 16);
-        } else if (name.includes('ritter') || name.includes('plate')) {
-          armorAC = Math.max(armorAC, 18);
-        } else if (name.includes('schild') || name.includes('shield')) {
+        const id = item.id || '';
+        const name = (item.name || '').toLowerCase();
+        
+        // Check if shield
+        if (item.armorType === 'shield' || id.startsWith('shield') || name.includes('schild') || name.includes('shield')) {
           hasShield = true;
+          const bonus = item.bonus || parseInt((name.match(/\+(\d+)/) || [0,0])[1]) || 0;
+          if (bonus > maxShieldBonus) {
+            maxShieldBonus = bonus;
+          }
+          return;
+        }
+
+        let base = 10;
+        let maxDex = null;
+        let matched = false;
+
+        // Exact match or prefix match for standard armors and their generated magic versions
+        if (id.startsWith('padded_armor') || name.includes('gepolstert')) {
+          base = 11; maxDex = null; matched = true;
+        } else if (id.startsWith('studded_leather_armor') || name.includes('beschlagene')) {
+          base = 12; maxDex = null; matched = true;
+        } else if (id.startsWith('leather_armor') || name.includes('leder')) {
+          base = 11; maxDex = null; matched = true;
+        } else if (id.startsWith('hide_armor') || name.includes('fell')) {
+          base = 12; maxDex = 2; matched = true;
+        } else if (id.startsWith('chain_shirt') || name.includes('kettenhemd')) {
+          base = 13; maxDex = 2; matched = true;
+        } else if (id.startsWith('scale_mail') || name.includes('schuppen')) {
+          base = 14; maxDex = 2; matched = true;
+        } else if (id.startsWith('breastplate') || name.includes('brustplatte')) {
+          base = 14; maxDex = 2; matched = true;
+        } else if (id.startsWith('half_plate') || name.includes('plattenpanzer')) {
+          base = 15; maxDex = 2; matched = true;
+        } else if (id.startsWith('ring_mail') || name.includes('ringpanzer')) {
+          base = 14; maxDex = 0; matched = true;
+        } else if (id.startsWith('chain_mail') || name.includes('kettenpanzer')) {
+          base = 16; maxDex = 0; matched = true;
+        } else if (id.startsWith('splint_armor') || name.includes('schienenpanzer')) {
+          base = 17; maxDex = 0; matched = true;
+        } else if (id.startsWith('plate_armor') || name.includes('ritter') || name.includes('plate')) {
+          base = 18; maxDex = 0; matched = true;
+        }
+
+        if (!matched) {
+          // Fallback for custom armors without predefined IDs
+          if (item.armorType === 'light') {
+            base = 11; maxDex = null;
+          } else if (item.armorType === 'medium') {
+            base = 13; maxDex = 2;
+          } else if (item.armorType === 'heavy') {
+            base = 16; maxDex = 0;
+          } else {
+            // Last fallback: parse RK from details or name
+            const rkMatch = (item.details || '').match(/(?:RK\s*=\s*|RK\s*\+\s*)(\d+)/i);
+            if (rkMatch) {
+              base = parseInt(rkMatch[1]);
+            }
+          }
+        }
+
+        const bonus = item.bonus || parseInt((name.match(/\+(\d+)/) || [0,0])[1]) || 0;
+        const effectiveDex = maxDex === null ? dexMod : Math.min(maxDex, dexMod);
+        const currentAC = base + effectiveDex + bonus;
+        if (currentAC > armorAC) {
+          armorAC = currentAC;
         }
       }
     });
   }
 
-  if (hasShield) armorAC += 2;
+  if (hasShield) {
+    armorAC += 2 + maxShieldBonus;
+  }
   return armorAC;
 }
+
 
 // --- FILE EXPORTS & PRINT PDF LAYOUT GENERATOR ---
 function exportCharacterJson() {
@@ -2647,6 +3368,9 @@ function prepareAndPrintPdf() {
   const skills = db.getSkills();
   const profBonus = calculateProficiency(char.level);
   const dexMod = calculateMod(totalStats.dex);
+
+  const armorProfs = getCharacterArmorProficiencies(char);
+  const weaponProfs = getCharacterWeaponProficiencies(char);
 
   let appearanceDetails = '';
   if (char.gender) {
@@ -2785,6 +3509,7 @@ function prepareAndPrintPdf() {
             level: spell.level,
             school: spell.school,
             details: spell.details,
+            page: spell.page,
             origin: `Volkszauber: ${originName}${lvlText}, Attribut: ${ABILITY_ABBREVIATIONS[ability.toLowerCase()] || ability.toUpperCase()}`
           });
         }
@@ -2810,6 +3535,7 @@ function prepareAndPrintPdf() {
           level: spell.level,
           school: spell.school,
           details: spell.details,
+          page: spell.page,
           origin: cls ? cls.name : 'Klasse'
         });
       }
@@ -2834,6 +3560,7 @@ function prepareAndPrintPdf() {
             level: spell.level,
             school: spell.school,
             details: spell.details,
+            page: spell.page,
             origin: `Talent: ${featObj.name}, Attribut: ${ABILITY_ABBREVIATIONS[abilityKey.toLowerCase()] || abilityKey.toUpperCase()}`
           });
         }
@@ -2874,11 +3601,13 @@ function prepareAndPrintPdf() {
     spellsToShow.forEach(item => {
       const lvlText = item.level === 0 ? 'Zaubertrick' : `Grad ${item.level}`;
       const detailsForPrint = (item.details || '').replace(/\n/g, '<br>');
-      spellsHtml += `<li><strong>${item.name}</strong> (${lvlText}, ${item.school})<br><span style="font-weight: normal;">${detailsForPrint}</span> <span style="font-size: 0.85em; color: #555;">[${item.origin}]</span></li>`;
+      const pageText = item.page ? ` (S. ${item.page})` : '';
+      spellsHtml += `<li><strong>${item.name}</strong>${pageText} (${lvlText}, ${item.school})<br><span style="font-weight: normal;">${detailsForPrint}</span> <span style="font-size: 0.85em; color: #555;">[${item.origin}]</span></li>`;
     });
   } else {
     spellsHtml = '<li>Keine Zaubersprüche bekannt</li>';
   }
+
 
   // Equipment list
   let equipmentHtml = '';
@@ -2894,6 +3623,83 @@ function prepareAndPrintPdf() {
         detailsHtml = `[Waffenmeisterung: ${item.mastery}] ${detailsHtml}`;
       }
       equipmentHtml += `<li><strong>${item.name} (x${item.quantity})</strong> - ${detailsHtml} (${weight.toFixed(1)} kg)</li>`;
+    });
+  }
+
+  // Selected (equipped) weapons list for Page 1 print
+  let weaponsHtml = '';
+  const equippedWeapons = char.inventory.filter(item => item.category === 'Waffe' && item.equipped !== false);
+  
+  if (equippedWeapons.length === 0) {
+    weaponsHtml = `
+      <tr>
+        <td colspan="4" style="text-align: center; color: #666; padding: 6px; border-bottom: 1px solid #ddd; font-style: italic;">
+          Keine Waffen ausgerüstet
+        </td>
+      </tr>
+    `;
+  } else {
+    equippedWeapons.forEach(item => {
+      const detailsLower = (item.details || '').toLowerCase();
+      const isFinesse = detailsLower.includes('finesse');
+      const isRanged = item.id.includes('bow') || item.id.includes('crossbow') || item.id.includes('dart') || item.id.includes('sling') || item.id.includes('blowgun') || item.id.includes('pistol') || item.id.includes('musket') || detailsLower.includes('reichweite') || detailsLower.includes('geschosse');
+      
+      const strMod = calculateMod(totalStats.str);
+      const dexMod = calculateMod(totalStats.dex);
+      
+      let abilityMod = strMod;
+      if (isRanged) {
+        abilityMod = dexMod;
+      } else if (isFinesse) {
+        abilityMod = Math.max(strMod, dexMod);
+      } else if (char.classId === 'monk') {
+        const isMonkWeapon = item.weaponType === 'simple' || (item.weaponType === 'martial' && detailsLower.includes('leicht'));
+        if (isMonkWeapon) {
+          abilityMod = Math.max(strMod, dexMod);
+        }
+      }
+      
+      const isProficient = isCharacterProficientWithItem(char, item);
+      const magicBonus = item.bonus || 0;
+      
+      const attackBonus = abilityMod + magicBonus + (isProficient ? profBonus : 0);
+      const attackSign = attackBonus >= 0 ? `+${attackBonus}` : `${attackBonus}`;
+      
+      // Extract damage dice (e.g. 1W4, 1W6, 1W8, 2W6, 1W12, 1W10)
+      const diceMatch = (item.details || '').match(/(\d+W\d+)/);
+      const baseDice = diceMatch ? diceMatch[1] : '1W4';
+      
+      let damageType = '';
+      if (detailsLower.includes('hieb')) damageType = ' Hieb';
+      else if (detailsLower.includes('stich')) damageType = ' Stich';
+      else if (detailsLower.includes('wucht')) damageType = ' Wucht';
+      
+      const damageMod = abilityMod + magicBonus;
+      let damageText = baseDice;
+      if (damageMod > 0) {
+        damageText += ` + ${damageMod}`;
+      } else if (damageMod < 0) {
+        damageText += ` - ${Math.abs(damageMod)}`;
+      }
+      damageText += damageType;
+      
+      let propertiesText = '';
+      if (item.mastery) {
+        propertiesText += `[${item.mastery}] `;
+      }
+      let cleanDetails = item.details || '';
+      cleanDetails = cleanDetails.replace(/\d+W\d+\s*(?:Hieb|Stich|Wucht)?,?/i, '').trim();
+      cleanDetails = cleanDetails.replace(/^,\s*/, '').trim();
+      propertiesText += cleanDetails;
+      
+      weaponsHtml += `
+        <tr style="border-bottom: 1px solid #eee;">
+          <td style="padding: 3px 2px; font-weight: bold; color: #111;">${item.name}</td>
+          <td style="padding: 3px 2px; text-align: center; font-weight: bold;">${attackSign}</td>
+          <td style="padding: 3px 2px; text-align: center; font-weight: bold; white-space: nowrap;">${damageText}</td>
+          <td style="padding: 3px 2px; font-size: 7pt; color: #444; line-height: 1.1;">${propertiesText}</td>
+        </tr>
+      `;
     });
   }
 
@@ -2969,6 +3775,14 @@ function prepareAndPrintPdf() {
               ${skillsHtml}
             </div>
           </div>
+
+          <div class="print-box-section">
+            <h3>Rüstungen & Waffen</h3>
+            <div style="font-size: 8pt; line-height: 1.3;">
+              <strong>Rüstungen:</strong> ${armorProfs.join(', ') || 'Keine Vertrautheit'}<br>
+              <strong>Waffen:</strong> ${weaponProfs.join(', ') || 'Keine Vertrautheit'}
+            </div>
+          </div>
         </div>
 
         <!-- COLUMN 3: COMBAT DETAILS, FEATURES, INVENTORY -->
@@ -2997,6 +3811,23 @@ function prepareAndPrintPdf() {
               <label>Trefferwürfel (Hit Dice)</label>
               <span>${char.level}W${cls.hitDie || 8}</span>
             </div>
+          </div>
+
+          <div class="print-box-section">
+            <h3>Waffen & Angriffe</h3>
+            <table style="width: 100%; border-collapse: collapse; font-size: 7.5pt; margin-top: 5px; line-height: 1.25;">
+              <thead>
+                <tr style="border-bottom: 1px solid #333; text-align: left; font-weight: bold; color: #111;">
+                  <th style="padding: 2px;">Waffe</th>
+                  <th style="padding: 2px; text-align: center; width: 45px;">Angriff</th>
+                  <th style="padding: 2px; text-align: center; width: 80px;">Schaden</th>
+                  <th style="padding: 2px;">Eigenschaften</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${weaponsHtml}
+              </tbody>
+            </table>
           </div>
 
           <div class="print-box-section">

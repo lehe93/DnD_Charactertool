@@ -1127,6 +1127,143 @@ body.method-roll .pointbuy-controls { display: none; }
   overflow-y: auto;
 }
 
+/* --- STARTING EQUIPMENT SELECTORS --- */
+.starting-gear-box {
+  margin-bottom: 25px;
+  background: linear-gradient(135deg, var(--color-bg-dark) 0%, rgba(20, 20, 20, 0.95) 100%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.starting-gear-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .starting-gear-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.starting-gear-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.starting-gear-section h4 {
+  font-family: var(--font-headline);
+  color: var(--color-accent);
+  margin-bottom: 4px;
+  font-size: 1.1rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.starting-gear-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.starting-gear-card {
+  background-color: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  padding: 12px 15px;
+  cursor: pointer;
+  transition: all var(--transition-speed);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+}
+
+.starting-gear-card:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 8px rgba(197, 160, 89, 0.2);
+  transform: translateY(-1px);
+}
+
+.starting-gear-card.active {
+  border-color: var(--color-accent);
+  background-color: rgba(197, 160, 89, 0.08);
+  box-shadow: 0 0 12px rgba(197, 160, 89, 0.15);
+}
+
+.starting-gear-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.starting-gear-card-title {
+  font-weight: bold;
+  color: var(--color-text-bright);
+  font-size: 0.95rem;
+}
+
+.starting-gear-card-badge {
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.starting-gear-card.active .starting-gear-card-badge {
+  background-color: var(--color-accent);
+  color: var(--color-bg-darker);
+  font-weight: bold;
+}
+
+.starting-gear-card-desc {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.starting-gear-card.active .starting-gear-card-desc {
+  color: var(--color-text);
+}
+
+.starting-gear-choice-selects {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.starting-gear-choice-selects label {
+  font-size: 0.75rem;
+  color: var(--color-accent);
+  font-weight: bold;
+}
+
+.starting-gear-choice-selects select {
+  width: 100%;
+  padding: 6px 10px;
+  background-color: var(--color-bg-darker);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  color: var(--color-text-bright);
+  font-size: 0.8rem;
+}
+
+.starting-gear-choice-selects select:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
 /* --- STEP 6: EQUIPMENT SELECT --- */
 .equipment-creator-layout {
   display: grid;
@@ -1208,6 +1345,58 @@ body.method-roll .pointbuy-controls { display: none; }
   border-color: var(--color-border-accent);
   background-color: var(--color-bg-card-hover);
 }
+
+.eq-catalog-card.not-proficient {
+  opacity: 0.55;
+  border-left: 3px solid #dc3545;
+}
+
+.eq-catalog-card.not-proficient:hover {
+  background-color: var(--color-bg-card);
+  border-color: var(--color-border);
+}
+
+.equip-checkbox-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--color-bg-dark);
+  padding: 12px 16px;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.equip-checkbox-card:hover {
+  border-color: var(--color-border-accent);
+  background-color: var(--color-bg-card-hover);
+}
+
+.equip-checkbox-card.selected {
+  border-color: var(--color-accent);
+  background-color: var(--color-accent-light);
+}
+
+.equip-checkbox-card input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.equip-checkbox-card .equip-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.equip-checkbox-card .equip-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
 
 .eq-info h5 {
   font-family: var(--font-sans);

@@ -473,6 +473,11 @@
             <div class="step-panel" id="step-5">
               <h3>Statte deinen Helden aus</h3>
               <p class="step-desc">Wähle Ausrüstungsgegenstände aus der Datenbank aus, um sie deinem Inventar hinzuzufügen.</p>
+
+              <!-- STARTING EQUIPMENT SELECTORS -->
+              <div id="starting-equipment-selectors" class="starting-gear-box">
+                <!-- Dynamically generated starting equipment selections go here -->
+              </div>
               
               <div class="equipment-creator-layout">
                 <div class="eq-catalog-pane">
@@ -636,7 +641,16 @@
                 </div>
               </div>
 
-              <div class="congratulations-card">
+              <!-- Ausrüstung ausrüsten Sektion -->
+              <div style="margin-top: 10px; margin-bottom: 30px;">
+                <label style="font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; display: block; color: var(--color-text-bright);">Waffen & Rüstungen ausrüsten</label>
+                <p class="step-desc" style="margin-bottom: 15px;">Wähle aus, welche deiner Waffen und Rüstungen/Schilde dein Charakter aktuell aktiv trägt/führt. Ausgerüstete Rüstungen und Schilde bestimmen deine Rüstungsklasse (AC). Nur eine Rüstung kann gleichzeitig getragen werden.</p>
+                <div id="equip-manager-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
+                  <!-- Dynamisch gerendert in app.js -->
+                </div>
+              </div>
+ 
+               <div class="congratulations-card">
                 <i class="fa-solid fa-circle-check check-success-icon"></i>
                 <h4>Bereit fürs Abenteuer!</h4>
                 <p>Dein Charakter wurde generiert. Du kannst die Rohdaten als JSON herunterladen oder ein formatiertes PDF-Charakterblatt drucken.</p>
@@ -755,6 +769,12 @@
             <div class="preview-section-title">Merkmale & Talente (Feats)</div>
             <ul class="preview-list" id="prev-features-list">
               <li class="empty-list-text">Keine besonderen Merkmale</li>
+            </ul>
+
+            <!-- Rüstungen & Waffen Preview -->
+            <div class="preview-section-title">Rüstungen & Waffen</div>
+            <ul class="preview-list" id="prev-proficiencies-list">
+              <li class="empty-list-text">Keine Vertrautheiten</li>
             </ul>
 
             <!-- Languages Preview -->
@@ -1063,6 +1083,10 @@
                   <label for="spell-school-input">Schule der Magie</label>
                   <input type="text" id="spell-school-input" placeholder="z.B. Evokation, Abwehr">
                 </div>
+                <div class="form-group">
+                  <label for="spell-page-input">Seite im Spielerhandbuch</label>
+                  <input type="number" id="spell-page-input" placeholder="z.B. 239" min="1" max="1000">
+                </div>
 
                 <div class="form-group">
                   <label>Zauberer-Klassen (welche diesen Zauber wirken können)</label>
@@ -1128,6 +1152,24 @@
                     <option value="Streifen">Streifen (Graze)</option>
                     <option value="Spalten">Spalten (Cleave)</option>
                     <option value="Auslaugen">Auslaugen (Sap)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="item-weapontype-group" style="display: none;">
+                  <label for="item-weapontype-input">Waffentyp</label>
+                  <select id="item-weapontype-input">
+                    <option value="">-- Typ wählen --</option>
+                    <option value="simple">Einfache Waffe (Simple)</option>
+                    <option value="martial">Kriegswaffe (Martial)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="item-armortype-group" style="display: none;">
+                  <label for="item-armortype-input">Rüstungstyp</label>
+                  <select id="item-armortype-input">
+                    <option value="">-- Typ wählen --</option>
+                    <option value="light">Leichte Rüstung (Light Armor)</option>
+                    <option value="medium">Mittelschwere Rüstung (Medium Armor)</option>
+                    <option value="heavy">Schwere Rüstung (Heavy Armor)</option>
+                    <option value="shield">Schild (Shield)</option>
                   </select>
                 </div>
                 <div class="form-group">

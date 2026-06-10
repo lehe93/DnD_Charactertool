@@ -873,6 +873,8 @@ function setupSpellForm() {
     const name = document.getElementById('spell-name-input').value.trim();
     const level = parseInt(document.getElementById('spell-level-input').value) || 0;
     const school = document.getElementById('spell-school-input').value.trim() || 'Allgemein';
+    const pageVal = document.getElementById('spell-page-input').value;
+    const page = pageVal ? parseInt(pageVal) : null;
     const details = document.getElementById('spell-details-input').value.trim();
     
     const classCheckboxes = document.querySelectorAll('input[name="spell-class"]:checked');
@@ -887,6 +889,7 @@ function setupSpellForm() {
       name,
       level,
       school,
+      page,
       details,
       classes
     };
@@ -923,7 +926,10 @@ function renderSpellsList() {
       return c ? c.name : cid;
     }).join(', ');
 
-    const lvlText = spell.level === 0 ? 'Zaubertrick' : `Grad ${spell.level}`;
+    let lvlText = spell.level === 0 ? 'Zaubertrick' : `Grad ${spell.level}`;
+    if (spell.page) {
+      lvlText += ` | S. ${spell.page}`;
+    }
 
     const editBtnHtml = `<button class="btn-edit-db btn-edit-spell" data-id="${spell.id}"><i class="fa-solid fa-pen-to-square"></i> Bearbeiten</button>`;
     const deleteBtnHtml = `<button class="btn btn-sm btn-danger-outline btn-delete-spell" data-id="${spell.id}"><i class="fa-solid fa-trash"></i></button>`;
@@ -955,6 +961,7 @@ function renderSpellsList() {
         document.getElementById('spell-name-input').value = item.name;
         document.getElementById('spell-level-input').value = item.level;
         document.getElementById('spell-school-input').value = item.school || '';
+        document.getElementById('spell-page-input').value = item.page || '';
         document.getElementById('spell-details-input').value = item.details;
         
         document.querySelectorAll('input[name="spell-class"]').forEach(cb => {
@@ -976,6 +983,7 @@ function renderSpellsList() {
   });
 }
 
+
 // --- EQUIPMENT SECTION ---
 function setupItemForm() {
   const form = document.getElementById('form-add-item');
@@ -983,14 +991,48 @@ function setupItemForm() {
 
   const categorySelect = document.getElementById('item-category-input');
   const masteryGroup = document.getElementById('item-mastery-group');
-  if (categorySelect && masteryGroup) {
+  const weapontypeGroup = document.getElementById('item-weapontype-group');
+  const armortypeGroup = document.getElementById('item-armortype-group');
+  
+  if (categorySelect) {
     categorySelect.addEventListener('change', () => {
-      if (categorySelect.value === 'Waffe') {
-        masteryGroup.style.display = 'block';
+      const val = categorySelect.value;
+      if (val === 'Waffe') {
+        if (masteryGroup) masteryGroup.style.display = 'block';
+        if (weapontypeGroup) weapontypeGroup.style.display = 'block';
+        if (armortypeGroup) {
+          armortypeGroup.style.display = 'none';
+          const armortypeInput = document.getElementById('item-armortype-input');
+          if (armortypeInput) armortypeInput.value = '';
+        }
+      } else if (val === 'Rüstung') {
+        if (masteryGroup) {
+          masteryGroup.style.display = 'none';
+          const masteryInput = document.getElementById('item-mastery-input');
+          if (masteryInput) masteryInput.value = '';
+        }
+        if (weapontypeGroup) {
+          weapontypeGroup.style.display = 'none';
+          const weapontypeInput = document.getElementById('item-weapontype-input');
+          if (weapontypeInput) weapontypeInput.value = '';
+        }
+        if (armortypeGroup) armortypeGroup.style.display = 'block';
       } else {
-        masteryGroup.style.display = 'none';
-        const masteryInput = document.getElementById('item-mastery-input');
-        if (masteryInput) masteryInput.value = '';
+        if (masteryGroup) {
+          masteryGroup.style.display = 'none';
+          const masteryInput = document.getElementById('item-mastery-input');
+          if (masteryInput) masteryInput.value = '';
+        }
+        if (weapontypeGroup) {
+          weapontypeGroup.style.display = 'none';
+          const weapontypeInput = document.getElementById('item-weapontype-input');
+          if (weapontypeInput) weapontypeInput.value = '';
+        }
+        if (armortypeGroup) {
+          armortypeGroup.style.display = 'none';
+          const armortypeInput = document.getElementById('item-armortype-input');
+          if (armortypeInput) armortypeInput.value = '';
+        }
       }
     });
   }
@@ -1013,6 +1055,11 @@ function setupItemForm() {
     if (category === 'Waffe') {
       const masteryInput = document.getElementById('item-mastery-input');
       itemData.mastery = masteryInput ? masteryInput.value : '';
+      const weapontypeInput = document.getElementById('item-weapontype-input');
+      itemData.weaponType = weapontypeInput ? weapontypeInput.value : '';
+    } else if (category === 'Rüstung') {
+      const armortypeInput = document.getElementById('item-armortype-input');
+      itemData.armorType = armortypeInput ? armortypeInput.value : '';
     }
 
     if (editId) {
@@ -1024,6 +1071,8 @@ function setupItemForm() {
       db.addEquipment(itemData);
       form.reset();
       if (masteryGroup) masteryGroup.style.display = 'none';
+      if (weapontypeGroup) weapontypeGroup.style.display = 'none';
+      if (armortypeGroup) armortypeGroup.style.display = 'none';
     }
 
     renderItemsList();
@@ -1081,13 +1130,27 @@ function renderItemsList() {
 
         const masterySelect = document.getElementById('item-mastery-input');
         const masteryGroup = document.getElementById('item-mastery-group');
-        if (masterySelect) {
-          masterySelect.value = item.mastery || '';
-        }
+        const weapontypeSelect = document.getElementById('item-weapontype-input');
+        const weapontypeGroup = document.getElementById('item-weapontype-group');
+        const armortypeSelect = document.getElementById('item-armortype-input');
+        const armortypeGroup = document.getElementById('item-armortype-group');
+        
+        if (masterySelect) masterySelect.value = item.mastery || '';
+        if (weapontypeSelect) weapontypeSelect.value = item.weaponType || '';
+        if (armortypeSelect) armortypeSelect.value = item.armorType || '';
+        
         if (item.category === 'Waffe') {
           if (masteryGroup) masteryGroup.style.display = 'block';
+          if (weapontypeGroup) weapontypeGroup.style.display = 'block';
+          if (armortypeGroup) armortypeGroup.style.display = 'none';
+        } else if (item.category === 'Rüstung') {
+          if (masteryGroup) masteryGroup.style.display = 'none';
+          if (weapontypeGroup) weapontypeGroup.style.display = 'none';
+          if (armortypeGroup) armortypeGroup.style.display = 'block';
         } else {
           if (masteryGroup) masteryGroup.style.display = 'none';
+          if (weapontypeGroup) weapontypeGroup.style.display = 'none';
+          if (armortypeGroup) armortypeGroup.style.display = 'none';
         }
       }
     });
