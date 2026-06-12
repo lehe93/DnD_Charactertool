@@ -3699,6 +3699,63 @@ function prepareAndPrintPdf() {
     spellsHtml = '<li>Keine Zaubersprüche bekannt</li>';
   }
 
+  // Spellcasting stats calculation
+  let spellcastingStatsHtml = '';
+  let spellcastingAbility = null;
+
+  // 1. Check class / subclass
+  if (cls && cls.spellcastingAbility) {
+    spellcastingAbility = cls.spellcastingAbility;
+  }
+  if (cls && char.subclassId && cls.subclasses) {
+    const subclassObj = cls.subclasses.find(s => s.id === char.subclassId);
+    if (subclassObj && subclassObj.spellcastingAbility) {
+      spellcastingAbility = subclassObj.spellcastingAbility;
+    }
+  }
+
+  // 2. Fallback to race if class is not a spellcaster
+  if (!spellcastingAbility && race && race.spellcastingAbility) {
+    spellcastingAbility = race.spellcastingAbility;
+  }
+  if (!spellcastingAbility && subrace && subrace.spellcastingAbility) {
+    spellcastingAbility = subrace.spellcastingAbility;
+  }
+
+  // 3. Fallback to first feat with chosenAbility
+  if (!spellcastingAbility && char.feats) {
+    const featWithAbility = char.feats.find(f => f.chosenAbility);
+    if (featWithAbility) {
+      spellcastingAbility = featWithAbility.chosenAbility;
+    }
+  }
+
+  if (spellcastingAbility) {
+    const abilityKey = spellcastingAbility.toLowerCase();
+    const abilityName = abilitiesFull[abilityKey] || abilityKey.toUpperCase();
+    const abilityAbbr = ABILITY_ABBREVIATIONS[abilityKey] || abilityKey.toUpperCase();
+    const spellcastingMod = calculateMod(totalStats[abilityKey] || 10);
+    const spellAttackBonus = profBonus + spellcastingMod;
+    const spellSaveDC = 8 + profBonus + spellcastingMod;
+
+    spellcastingStatsHtml = `
+      <div class="print-spellcasting-stats" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; border-bottom: 1px solid black; padding-bottom: 8px;">
+        <div style="text-align: center; border: 1px solid black; border-radius: 4px; padding: 5px 2px; background-color: #f9f9f9;">
+          <span style="font-size: 6pt; font-weight: bold; text-transform: uppercase; color: #555; display: block; margin-bottom: 2px;">Zauberattribut</span>
+          <strong style="font-size: 11pt; color: black;">${abilityName} (${abilityAbbr})</strong>
+        </div>
+        <div style="text-align: center; border: 1px solid black; border-radius: 4px; padding: 5px 2px; background-color: #f9f9f9;">
+          <span style="font-size: 6pt; font-weight: bold; text-transform: uppercase; color: #555; display: block; margin-bottom: 2px;">Zauberangriffsbonus</span>
+          <strong style="font-size: 11pt; color: black;">${getModSign(spellAttackBonus)}</strong>
+        </div>
+        <div style="text-align: center; border: 1px solid black; border-radius: 4px; padding: 5px 2px; background-color: #f9f9f9;">
+          <span style="font-size: 6pt; font-weight: bold; text-transform: uppercase; color: #555; display: block; margin-bottom: 2px;">Zauber-Rettungswurf-SG</span>
+          <strong style="font-size: 11pt; color: black;">${spellSaveDC}</strong>
+        </div>
+      </div>
+    `;
+  }
+
 
   // Equipment list
   let equipmentHtml = '';
@@ -4064,6 +4121,7 @@ function prepareAndPrintPdf() {
 
         <div class="print-box-section" style="flex-grow: 1;">
           <h3>Bekannte Zauber (Spells)</h3>
+          ${spellcastingStatsHtml}
           <ul class="print-bullet-list">
             ${spellsHtml}
           </ul>

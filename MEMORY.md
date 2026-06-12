@@ -38,7 +38,18 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 ## 📝 Änderungshistorie
 
+### 12. Juni 2026
+
+#### 18. Zauberwerte (Attribut, Angriffsbonus & Rettungswurf-SG) in PDF-Export
+- **Problem gelöst**: Bei Klassen oder Völkern mit Zaubermerkmalen fehlten auf dem gedruckten PDF-Bogen die Angaben zum Hauptzauberattribut, dem Zauberangriffsbonus sowie dem Zauber-Rettungswurf-SG (Spell Save DC).
+- **Berechnung & Layout**:
+  - Eine Berechnung in `prepareAndPrintPdf` ermittelt das Zauberattribut basierend auf der Klasse, Unterklasse, dem Volk oder gewählten Talenten.
+  - Berechnet dynamisch den Zauberangriffsbonus (Übungsbonus + Zauber-Modifikator) und den Rettungswurf-SG (8 + Übungsbonus + Zauber-Modifikator).
+  - Zeigt diese Werte in einer ansprechenden, tabellarischen Spalten-Übersicht direkt über der Zauberliste auf der PDF-Zauberseite an.
+- **Betroffene Datei**: [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js).
+
 ### 11. Juni 2026
+
 
 #### 17. Korrektur der Volkszauber & Zauberbeschreibungen (D&D 2024 Regeln)
 - **Problem gelöst**: Die in `DEFAULT_RACES` definierten Volks- und Untervolkszauber nutzten englische Schlüssel (z. B. `detect_magic`, `misty_step`), wodurch sie nicht in der Live-Vorschau und im PDF-Export aufgeführt wurden. Alle IDs wurden auf die entsprechenden deutschen Pendants (z. B. `magie_entdecken`, `nebelschritt`) umgestellt.
