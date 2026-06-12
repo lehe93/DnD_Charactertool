@@ -38,6 +38,18 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 ## 📝 Änderungshistorie
 
+### 11. Juni 2026
+
+#### 17. Korrektur der Volkszauber & Zauberbeschreibungen (D&D 2024 Regeln)
+- **Problem gelöst**: Die in `DEFAULT_RACES` definierten Volks- und Untervolkszauber nutzten englische Schlüssel (z. B. `detect_magic`, `misty_step`), wodurch sie nicht in der Live-Vorschau und im PDF-Export aufgeführt wurden. Alle IDs wurden auf die entsprechenden deutschen Pendants (z. B. `magie_entdecken`, `nebelschritt`) umgestellt.
+- **Basis-Tiefling**: Dem Basis-Tiefling wurde `spellcastingAbility: 'cha'` und `grantedSpells: ['thaumaturgie']` zugewiesen, damit *Thaumaturgie* als Volkszauber gelernt wird.
+- **Fehlerhafte Zauberbeschreibungen behoben**:
+  - *Licht* (`licht`): Hatte die Beschreibung von *Quell des Mondlichts*. Wurde durch den korrekten Text des Licht-Cantrips ersetzt.
+  - *Leuchtfeuer der Hoffnung* (`leuchtfeuer_der_hoffnung`): Hatte einen redundanten/corrupten Licht-Zaubertext am Ende angehängt, dieser wurde gelöscht.
+- **Migration v18**: Die DB-Version `CURRENT_VERSION` wurde auf `'18'` angehoben, um die Migration der Seed-Daten im Browserspeicher (`localStorage`) bei Page-Reloads automatisch und zerstörungsfrei anzustoßen.
+- **Betroffene Datei**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js).
+
+
 ### 04. Juni 2026
 
 #### 1. Volkszauber & Bewegungsrate-Label in den Völker-Einstellungen

@@ -49,7 +49,8 @@ let state = {
     startingClassGoldAdded: 0,
     startingBgGoldAdded: 0,
     startingClassChoiceSelections: {},
-    startingBgChoiceSelections: {}
+    startingBgChoiceSelections: {},
+    classChoices: {}
   },
   // Temporary wizard state
   statMethod: 'standard', // standard, pointbuy, roll
@@ -311,7 +312,8 @@ function startNewCharacter() {
     startingClassGoldAdded: 0,
     startingBgGoldAdded: 0,
     startingClassChoiceSelections: {},
-    startingBgChoiceSelections: {}
+    startingBgChoiceSelections: {},
+    classChoices: {}
   };
 
   state.wizardStep = 1;
@@ -471,6 +473,7 @@ function loadCharacterIntoCreator(charId) {
   if (state.character.startingBgGoldAdded === undefined) state.character.startingBgGoldAdded = 0;
   if (state.character.startingClassChoiceSelections === undefined) state.character.startingClassChoiceSelections = {};
   if (state.character.startingBgChoiceSelections === undefined) state.character.startingBgChoiceSelections = {};
+  if (state.character.classChoices === undefined) state.character.classChoices = {};
 
   // Sanitize backgroundBonusChoice for backwards compatibility
   if (!state.character.backgroundBonusChoice) {
@@ -644,6 +647,7 @@ function updateWizardProgress() {
     setupBackgroundBonusSelectors();
     renderSkillsAndSpells();
     renderFeatsSelector();
+    renderClassChoices();
     syncStatsInputsFromState();
   } else if (state.wizardStep === 5) {
     renderEquipmentCatalog();
@@ -738,7 +742,7 @@ function validateCurrentStep() {
       }
 
       // Validate Spells selection if spellcaster (either main class or subclass)
-      const spellConfig = getClassSpellcastingConfig(state.character.classId, state.character.level, state.character.subclassId);
+      const spellConfig = getClassSpellcastingConfig(state.character.classId, state.character.level, state.character.subclassId, state.character.classChoices);
       if (spellConfig.isSpellcaster) {
         cleanupSpells(state.character);
         const activeSpells = state.character.selectedSpells.map(sid => db.getSpells().find(s => s.id === sid)).filter(Boolean);
@@ -1680,7 +1684,7 @@ function getWarlockKnownSpells(lvl) {
   return known[lvl] || 0;
 }
 
-export function getClassSpellcastingConfig(classId, level, subclassId) {
+export function getClassSpellcastingConfig(classId, level, subclassId, classChoices = {}) {
   const config = {
     isSpellcaster: false,
     cantripsMax: 0,
@@ -1707,6 +1711,10 @@ export function getClassSpellcastingConfig(classId, level, subclassId) {
       config.cantripsMax = level >= 10 ? 5 : (level >= 4 ? 4 : 3);
     } else if (classId === 'druid') {
       config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
+      // Primal Order: Magier gives +1 cantrip
+      if (classChoices && classChoices.urtuemliche_ordnung && classChoices.urtuemliche_ordnung.startsWith("Magier")) {
+        config.cantripsMax += 1;
+      }
     } else if (classId === 'sorcerer') {
       config.cantripsMax = level >= 10 ? 6 : (level >= 4 ? 5 : 4);
     } else if (classId === 'wizard') {
@@ -1730,6 +1738,10 @@ export function getClassSpellcastingConfig(classId, level, subclassId) {
     config.isSpellcaster = true;
     config.isWarlock = true;
     config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
+    // Pact of the Tome (Pakt des Buches) gives +3 cantrips
+    if (classChoices && classChoices.pakt_geschenk && classChoices.pakt_geschenk.startsWith("Pakt des Buches")) {
+      config.cantripsMax += 3;
+    }
     
     // Spells Prepared
     const warlockPrep = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 16];
@@ -1785,7 +1797,7 @@ function renderSpellcastingSelection() {
     return;
   }
 
-  const config = getClassSpellcastingConfig(selectedClass.id, state.character.level, state.character.subclassId);
+  const config = getClassSpellcastingConfig(selectedClass.id, state.character.level, state.character.subclassId, state.character.classChoices);
 
   if (!config.isSpellcaster) {
     section.style.display = 'none';
@@ -1795,6 +1807,8 @@ function renderSpellcastingSelection() {
 
   // Cleanup any invalid or excess spells first
   cleanupSpells(state.character);
+
+  const subclassSpells = getSubclassSpells(state.character.classId, state.character.subclassId, state.character.level);
 
   section.style.display = 'block';
   container.innerHTML = '';
@@ -1884,17 +1898,30 @@ function renderSpellcastingSelection() {
       grid.innerHTML = '<p class="info-text">Keine Zaubersprüche für diesen Grad in der Klassenliste.</p>';
     } else {
       spellsForLvl.forEach(spell => {
-        const isSelected = state.character.selectedSpells.includes(spell.id);
+        const isSubclassSpell = subclassSpells.includes(spell.id);
+        const isSelected = state.character.selectedSpells.includes(spell.id) || isSubclassSpell;
         const card = document.createElement('div');
-        card.className = `spell-card ${isSelected ? 'selected' : ''}`;
+        card.className = `spell-card ${isSelected ? 'selected' : ''} ${isSubclassSpell ? 'locked' : ''}`;
+        
+        let subclassBadgeHtml = '';
+        if (isSubclassSpell) {
+          const subclassObj = selectedClass.subclasses?.find(s => s.id === state.character.subclassId);
+          const subName = subclassObj ? subclassObj.name : 'Unterklasse';
+          subclassBadgeHtml = `<span class="badge-default" style="font-size:0.65rem; padding: 2px 5px; margin-left:5px; vertical-align:middle; background-color:var(--color-accent); color:black;">${subName}</span>`;
+        }
+        
         card.innerHTML = `
-          <h5>${spell.name} <span class="badge-default" style="font-size:0.65rem; padding: 2px 5px; margin-left:5px; vertical-align:middle;">${spell.school}</span></h5>
+          <h5>${spell.name} <span class="badge-default" style="font-size:0.65rem; padding: 2px 5px; margin-left:5px; vertical-align:middle;">${spell.school}</span>${subclassBadgeHtml}</h5>
           <div class="spell-desc-short">${spell.details}</div>
         `;
 
-        card.addEventListener('click', () => {
-          handleSpellToggle(spell, config);
-        });
+        if (isSubclassSpell) {
+          card.style.cursor = 'default';
+        } else {
+          card.addEventListener('click', () => {
+            handleSpellToggle(spell, config);
+          });
+        }
 
         grid.appendChild(card);
       });
@@ -2703,6 +2730,27 @@ function updateLivePreview() {
     });
   }
 
+  // Subclass-granted spells
+  if (cls && state.character.subclassId) {
+    const subclassSpells = getSubclassSpells(state.character.classId, state.character.subclassId, state.character.level);
+    const subclassObj = cls.subclasses?.find(s => s.id === state.character.subclassId);
+    const originName = subclassObj ? `Unterklasse: ${subclassObj.name}` : 'Unterklasse';
+    const defaultAbility = cls.spellcastingAbility || 'cha';
+    const abilityAbbr = ABILITY_ABBREVIATIONS[defaultAbility.toLowerCase()] || defaultAbility.toUpperCase();
+    subclassSpells.forEach(sid => {
+      if (spellsToShow.some(s => s.name && db.getSpells().find(sp => sp.id === sid)?.name === s.name)) return;
+      const spell = db.getSpells().find(s => s.id === sid);
+      if (spell) {
+        spellsToShow.push({
+          name: spell.name,
+          level: spell.level,
+          page: spell.page,
+          origin: `${originName} (Attribut: ${abilityAbbr})`
+        });
+      }
+    });
+  }
+
   // Feat-granted spells
   if (state.character.feats) {
     state.character.feats.forEach(f => {
@@ -2791,6 +2839,10 @@ function updateLivePreview() {
       if (!f.featId) return;
       const feat = db.getFeats().find(item => item.id === f.featId);
       if (feat) {
+        if (feat.category === 'Kampfstil' || f.slotId === 'fighting_style') {
+          // Skip fighting styles here, they are grouped under class features
+          return;
+        }
         let details = feat.description;
         if (feat.statIncrease) {
           if (feat.statIncrease === 'asi') {
@@ -2810,10 +2862,12 @@ function updateLivePreview() {
     features.push({ origin: `Hintergrund: ${bg.name}`, name: bg.featName, desc: bg.featDesc });
   }
 
+
+
   if (cls && cls.features) {
     cls.features.forEach(f => {
       if (state.character.level >= f.level) {
-        features.push({ origin: `${cls.name} Lvl ${f.level}`, name: f.name, desc: f.description });
+        features.push({ origin: `${cls.name} Lvl ${f.level}`, name: f.name, desc: enhanceFeatureDescriptionWithChoices(f.name, f.description, state.character) });
       }
     });
   }
@@ -2824,7 +2878,7 @@ function updateLivePreview() {
       subclassObj.features.forEach(f => {
         const fLvl = f.level || 3;
         if (state.character.level >= fLvl) {
-          features.push({ origin: `Unterklasse: ${subclassObj.name} Lvl ${fLvl}`, name: f.name, desc: f.description });
+          features.push({ origin: `Unterklasse: ${subclassObj.name} Lvl ${fLvl}`, name: f.name, desc: enhanceFeatureDescriptionWithChoices(f.name, f.description, state.character) });
         }
       });
     }
@@ -3451,6 +3505,10 @@ function prepareAndPrintPdf() {
       if (!f.featId) return;
       const feat = db.getFeats().find(item => item.id === f.featId);
       if (feat) {
+        if (feat.category === 'Kampfstil' || f.slotId === 'fighting_style') {
+          // Skip fighting styles here, they are grouped under class features
+          return;
+        }
         let details = feat.description;
         if (feat.statIncrease) {
           if (feat.statIncrease === 'asi') {
@@ -3470,10 +3528,20 @@ function prepareAndPrintPdf() {
   }
 
   let classFeaturesHtml = '';
+  // Append fighting style feats to class features first
+  if (char.feats && char.feats.length > 0) {
+    char.feats.forEach(f => {
+      if (!f.featId) return;
+      const feat = db.getFeats().find(item => item.id === f.featId);
+      if (feat && (feat.category === 'Kampfstil' || f.slotId === 'fighting_style')) {
+        classFeaturesHtml += `<li><strong>${feat.name} (Kampfstil-Talent):</strong> ${feat.description}</li>`;
+      }
+    });
+  }
   if (cls.features) {
     cls.features.forEach(f => {
       if (char.level >= f.level) {
-        classFeaturesHtml += `<li><strong>${f.name} (Klasse Lvl ${f.level}):</strong> ${f.description}</li>`;
+        classFeaturesHtml += `<li><strong>${f.name} (Klasse Lvl ${f.level}):</strong> ${enhanceFeatureDescriptionWithChoices(f.name, f.description, char)}</li>`;
       }
     });
   }
@@ -3483,7 +3551,7 @@ function prepareAndPrintPdf() {
       subclassObj.features.forEach(f => {
         const fLvl = f.level || 3;
         if (char.level >= fLvl) {
-          classFeaturesHtml += `<li><strong>${f.name} (Unterklasse: ${subclassObj.name} Lvl ${fLvl}):</strong> ${f.description}</li>`;
+          classFeaturesHtml += `<li><strong>${f.name} (Unterklasse: ${subclassObj.name} Lvl ${fLvl}):</strong> ${enhanceFeatureDescriptionWithChoices(f.name, f.description, char)}</li>`;
         }
       });
     }
@@ -3537,6 +3605,29 @@ function prepareAndPrintPdf() {
           details: spell.details,
           page: spell.page,
           origin: cls ? cls.name : 'Klasse'
+        });
+      }
+    });
+  }
+
+  // Subclass-granted spells
+  if (cls && char.subclassId) {
+    const subclassSpells = getSubclassSpells(char.classId, char.subclassId, char.level);
+    const subclassObj = cls.subclasses?.find(s => s.id === char.subclassId);
+    const originName = subclassObj ? `Unterklasse: ${subclassObj.name}` : 'Unterklasse';
+    const defaultAbility = cls.spellcastingAbility || 'cha';
+    const abilityAbbr = ABILITY_ABBREVIATIONS[defaultAbility.toLowerCase()] || defaultAbility.toUpperCase();
+    subclassSpells.forEach(sid => {
+      if (spellsToShow.some(s => s.name && db.getSpells().find(sp => sp.id === sid)?.name === s.name)) return;
+      const spell = db.getSpells().find(s => s.id === sid);
+      if (spell) {
+        spellsToShow.push({
+          name: spell.name,
+          level: spell.level,
+          school: spell.school,
+          details: spell.details,
+          page: spell.page,
+          origin: `${originName}, Attribut: ${abilityAbbr}`
         });
       }
     });
@@ -3836,19 +3927,6 @@ function prepareAndPrintPdf() {
               ${raceAndBgFeaturesHtml || '<li>Keine besonderen Merkmale eingetragen.</li>'}
             </ul>
           </div>
-
-          <div class="print-box-section">
-            <h3>Ausrüstung & Inventar</h3>
-            <div style="font-size:8pt; padding: 4px 6px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px; font-weight: bold; text-align: center;">
-              Vermögen: ${char.platinum || 0} PP | ${char.gold || 0} GP | ${char.electrum || 0} EM | ${char.silver || 0} SP | ${char.copper || 0} CP
-            </div>
-            <ul class="print-bullet-list">
-              ${equipmentHtml}
-            </ul>
-            <div style="font-size:7.5pt; text-align:right; border-top:1px solid #ccc; margin-top:5px; padding-top:3px;">
-              Gesamtgewicht: <strong>${totalWeight.toFixed(1)} kg</strong>
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -3857,33 +3935,127 @@ function prepareAndPrintPdf() {
     <div class="print-page">
       <div class="print-mini-header">
         <span class="print-mini-char-name">${char.name || 'Unbenannter Held'}</span>
-        <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'}</span>
+        <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'} | Ausrüstung & Beschreibung</span>
       </div>
 
-      <div class="print-box-section" style="flex-grow: 1;">
-        <h3>Klassenmerkmale (Class Features)</h3>
-        <ul class="print-bullet-list">
-          ${classFeaturesHtml || '<li>Keine Klassenmerkmale eingetragen.</li>'}
-        </ul>
-      </div>
-
-      <!-- FULL WIDTH BACKGROUND / HISTORY BOX -->
-      <div class="print-grid" style="grid-template-columns: 1fr 1.5fr; gap:15px; border-top:1px solid black; padding-top:15px; margin-top: auto;">
-        <div class="print-full-width-box">
-          <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Aussehen & Details</strong>
-          <p style="white-space: pre-wrap; font-style: italic; margin: 0;">${appearanceDetails}</p>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; flex-grow: 1; align-items: start;">
+        <!-- Linke Spalte: Ausrüstung & Inventar -->
+        <div class="print-box-section" style="display: flex; flex-direction: column;">
+          <h3>Ausrüstung & Inventar</h3>
+          <div style="font-size:8pt; padding: 4px 6px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 8px; font-weight: bold; text-align: center;">
+            Vermögen: ${char.platinum || 0} PP | ${char.gold || 0} GP | ${char.electrum || 0} EM | ${char.silver || 0} SP | ${char.copper || 0} CP
+          </div>
+          <ul class="print-bullet-list" style="margin: 0; padding-left: 15px;">
+            ${equipmentHtml}
+          </ul>
+          <div style="font-size:7.5pt; text-align:right; border-top:1px solid #ccc; margin-top: 8px; padding-top:5px;">
+            Gesamtgewicht: <strong>${totalWeight.toFixed(1)} kg</strong>
+          </div>
         </div>
-        <div class="print-full-width-box">
-          <strong style="text-transform:uppercase; font-size:7.5pt; display:block; margin-bottom:5px;">Hintergrundgeschichte</strong>
-          <p style="white-space: pre-wrap; margin: 0;">${char.backstory || 'Es wurde noch keine Geschichte über diesen Helden verfasst.'}</p>
+
+        <!-- Rechte Spalte: Beschreibung & Hintergrund -->
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+          <div class="print-box-section">
+            <h3>Aussehen & Details</h3>
+            <p style="white-space: pre-wrap; font-style: italic; margin: 0; font-size: 8pt;">${appearanceDetails}</p>
+          </div>
+          <div class="print-box-section">
+            <h3>Hintergrundgeschichte</h3>
+            <p style="white-space: pre-wrap; margin: 0; font-size: 8pt; line-height: 1.3;">${char.backstory || 'Es wurde noch keine Geschichte über diesen Helden verfasst.'}</p>
+          </div>
         </div>
       </div>
     </div>
   `;
 
+  // Build detailed page 3 features content
+  let detailedFeaturesContent = '';
+  if (cls.features) {
+    cls.features.forEach(f => {
+      if (char.level >= f.level) {
+        detailedFeaturesContent += `<div style="margin-bottom: 12px; line-height: 1.35; break-inside: avoid;">
+          <strong style="font-size: 8.5pt; color: #111; display: block; border-bottom: 1px dashed #ddd; padding-bottom: 2px; margin-bottom: 4px;">${f.name} (Stufe ${f.level})</strong>
+          <p style="margin: 0; font-size: 8pt; color: #333; text-align: justify;">${enhanceFeatureDescriptionWithChoices(f.name, f.description, char)}</p>
+        </div>`;
+      }
+    });
+  }
+  if (cls && char.level >= 3 && char.subclassId && cls.subclasses) {
+    const subclassObj = cls.subclasses.find(s => s.id === char.subclassId);
+    if (subclassObj && subclassObj.features) {
+      subclassObj.features.forEach(f => {
+        const fLvl = f.level || 3;
+        if (char.level >= fLvl) {
+          detailedFeaturesContent += `<div style="margin-bottom: 12px; line-height: 1.35; break-inside: avoid;">
+            <strong style="font-size: 8.5pt; color: #111; display: block; border-bottom: 1px dashed #ddd; padding-bottom: 2px; margin-bottom: 4px;">${f.name} (Unterklasse: ${subclassObj.name} Stufe ${fLvl})</strong>
+            <p style="margin: 0; font-size: 8pt; color: #333; text-align: justify;">${enhanceFeatureDescriptionWithChoices(f.name, f.description, char)}</p>
+          </div>`;
+        }
+      });
+    }
+  }
+  // Class decisions
+  const decisionKeys = [
+    { id: 'goettliche_ordnung', label: 'Göttliche Ordnung' },
+    { id: 'urtuemliche_ordnung', label: 'Urtümliche Ordnung' },
+    { id: 'pakt_geschenk', label: 'Pakt-Geschenk' }
+  ];
+  decisionKeys.forEach(dk => {
+    const val = char.classChoices ? char.classChoices[dk.id] : null;
+    if (val) {
+      const desc = getClassDecisionDescription(val);
+      detailedFeaturesContent += `<div style="margin-bottom: 12px; line-height: 1.35; break-inside: avoid;">
+        <strong style="font-size: 8.5pt; color: #111; display: block; border-bottom: 1px dashed #ddd; padding-bottom: 2px; margin-bottom: 4px;">Gewählte ${dk.label}: ${val}</strong>
+        <p style="margin: 0; font-size: 8pt; color: #333; text-align: justify;">${desc}</p>
+      </div>`;
+    }
+  });
+
+  // Combat maneuvers
+  let detailedManeuversContent = '';
+  if (char.classChoices) {
+    const chosenManeuvers = [];
+    for (let i = 1; i <= 9; i++) {
+      const m = char.classChoices[`kampfmanoever_${i}`];
+      if (m) chosenManeuvers.push(m);
+    }
+    if (chosenManeuvers.length > 0) {
+      detailedManeuversContent += `<div style="margin-top: 15px; border-top: 2px solid #222; padding-top: 10px; break-inside: avoid;">
+        <h3 style="margin: 0 0 10px 0; font-size: 10pt; text-transform: uppercase; color: #000; border-bottom: 1px solid #000; padding-bottom: 2px;">Detaillierte Kampfmanöver (Combat Maneuvers)</h3>`;
+      chosenManeuvers.forEach(m => {
+        const desc = getManeuverDescription(m);
+        detailedManeuversContent += `<div style="margin-bottom: 12px; line-height: 1.35; break-inside: avoid;">
+          <strong style="font-size: 8.5pt; color: #111; display: block; border-bottom: 1px dashed #ccc; padding-bottom: 2px; margin-bottom: 4px;">${m}</strong>
+          <p style="margin: 0; font-size: 7.5pt; color: #333; text-align: justify;">${desc}</p>
+        </div>`;
+      });
+      detailedManeuversContent += `</div>`;
+    }
+  }
+
+  // SEITE 3: Detaillierte Klassenmerkmale & Fähigkeiten
+  printHtml += `
+    <!-- SEITE 3 -->
+    <div class="print-page">
+      <div class="print-mini-header">
+        <span class="print-mini-char-name">${char.name || 'Unbenannter Held'}</span>
+        <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'} | Detaillierte Merkmale & Fähigkeiten</span>
+      </div>
+
+      <div class="print-box-section" style="flex-grow: 1; display: flex; flex-direction: column; gap: 15px;">
+        <h3 style="border-bottom: 2px solid #000; padding-bottom: 4px; margin-top: 0; font-size: 11pt;">Detaillierte Klassenmerkmale & Fähigkeiten</h3>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          ${detailedFeaturesContent || '<p style="font-style: italic; font-size: 8.5pt;">Keine detaillierten Merkmale verfügbar.</p>'}
+        </div>
+        ${detailedManeuversContent}
+      </div>
+    </div>
+  `;
+
+  // SEITE 4 (Zuvor 3): Bekannte Zauber
   if (spellsToShow.length > 0) {
     printHtml += `
-      <!-- SEITE 3 -->
+      <!-- SEITE 4 -->
       <div class="print-page">
         <div class="print-mini-header">
           <span class="print-mini-char-name">${char.name || 'Unbenannter Held'}</span>
@@ -3901,7 +4073,6 @@ function prepareAndPrintPdf() {
   }
 
   printSheet.innerHTML = printHtml;
-
   window.print();
 }
 
@@ -3918,16 +4089,21 @@ function cleanupSpells(char) {
     return;
   }
 
-  const config = getClassSpellcastingConfig(char.classId, char.level, char.subclassId);
+  const config = getClassSpellcastingConfig(char.classId, char.level, char.subclassId, char.classChoices);
   if (!config.isSpellcaster) {
     char.selectedSpells = [];
     return;
   }
 
+  const subclassSpells = getSubclassSpells(char.classId, char.subclassId, char.level);
+
   // Get active spell objects from the database
-  const spells = char.selectedSpells
+  let spells = char.selectedSpells
     .map(sid => db.getSpells().find(s => s.id === sid))
     .filter(Boolean);
+
+  // Filter out spells that are automatically granted by the subclass
+  spells = spells.filter(s => !subclassSpells.includes(s.id));
 
   // Group into cantrips (level 0) and leveled spells (level > 0)
   let cantrips = spells.filter(s => s.level === 0);
@@ -4420,3 +4596,472 @@ function renderFeatBonusControls(feat, featEntry, container) {
   // Render spell controls
   renderFeatSpellControls(feat, featEntry, container);
 }
+
+function getClassChoicesConfig(classId, subclassId, level) {
+  const configs = [];
+  
+  if (classId === 'fighter' && subclassId === 'kampfmeister' && level >= 3) {
+    // 1 artisan tool
+    configs.push({
+      id: 'schueler_des_krieges',
+      label: 'Schüler des Krieges (Handwerkszeug)',
+      options: [
+        "Alchemistenbedarf",
+        "Brauereiwerkzeug",
+        "Glasbläserwerkzeug",
+        "Juwelierwerkzeug",
+        "Kartografenwerkzeug",
+        "Lederwerkerwerkzeug",
+        "Malerbedarf",
+        "Maurerwerkzeug",
+        "Schmiedewerkzeug",
+        "Schnitzwerkzeug",
+        "Schreinerwerkzeug",
+        "Töpferwerkzeug",
+        "Weberwerkzeug"
+      ],
+      group: 'tool'
+    });
+    
+    // Combat maneuvers count based on level
+    let maneuversCount = 3;
+    if (level >= 15) maneuversCount = 9;
+    else if (level >= 10) maneuversCount = 7;
+    else if (level >= 7) maneuversCount = 5;
+    
+    const maneuversOptions = [
+      "Ablenkender Schlag (Distracting Strike)",
+      "Ausfall (Lunging Attack)",
+      "Bedrohlicher Angriff (Menacing Strike)",
+      "Doppelschlag (Sweeping Attack)",
+      "Entwaffnender Angriff (Disarming Attack)",
+      "Gebieterische Erscheinung (Commanding Presence)",
+      "Hinterhalt (Ambush)",
+      "Lockvogeltaktik (Bait and Switch)",
+      "Manövrierender Angriff (Maneuvering Attack)",
+      "Parieren (Parry)",
+      "Stolperangriff (Trip Attack)",
+      "Stoßangriff (Pushing Attack)",
+      "Taktisches Abschätzen (Tactical Assessment)",
+      "Tänzelnde Beinarbeit (Evasive Footwork)",
+      "Präzisionsangriff (Precision Attack)",
+      "Provozierender Angriff (Goading Attack)",
+      "Riposte (Riposte)",
+      "Schlachtruf (Rally)",
+      "Schlag des Befehlshabers (Commander's Strike)",
+      "Täuschungsmanöver (Feinting Attack)"
+    ];
+    
+    for (let i = 1; i <= maneuversCount; i++) {
+      configs.push({
+        id: `kampfmanoever_${i}`,
+        label: `Kampfmanöver ${i}`,
+        options: maneuversOptions,
+        group: 'maneuver'
+      });
+    }
+  }
+  
+  if (classId === 'cleric' && level >= 1) {
+    configs.push({
+      id: 'goettliche_ordnung',
+      label: 'Göttliche Ordnung',
+      options: [
+        "Beschützer (Übung mit Kriegswaffen und schweren Rüstungen)",
+        "Gelehrter (Expertise in zwei Klerikerfertigkeiten)"
+      ],
+      group: 'order'
+    });
+  }
+  
+  if (classId === 'druid' && level >= 1) {
+    configs.push({
+      id: 'urtuemliche_ordnung',
+      label: 'Urtümliche Ordnung',
+      options: [
+        "Magier (Zusätzlicher Zaubertrick + WEI auf Naturkunde/Arkane Kunde)",
+        "Beschützer (Übung mit Kriegswaffen und schweren Rüstungen)"
+      ],
+      group: 'order'
+    });
+  }
+  
+  if (classId === 'warlock' && level >= 1) {
+    configs.push({
+      id: 'pakt_geschenk',
+      label: 'Pakt-Geschenk',
+      options: [
+        "Pakt der Klinge (Pact of the Blade)",
+        "Pakt des Kettenbundes (Pact of the Chain)",
+        "Pakt des Buches (Pact of the Tome)"
+      ],
+      group: 'pact'
+    });
+  }
+  
+  return configs;
+}
+
+function renderClassChoices() {
+  const section = document.getElementById('class-choices-section');
+  const container = document.getElementById('class-choices-container');
+  if (!section || !container) return;
+  
+  const classId = state.character.classId;
+  const subclassId = state.character.subclassId;
+  const level = state.character.level || 1;
+  
+  const configs = getClassChoicesConfig(classId, subclassId, level);
+  
+  // Cleanup character.classChoices so we don't have dangling keys from previous classes/levels
+  if (!state.character.classChoices) {
+    state.character.classChoices = {};
+  }
+  const validKeys = configs.map(c => c.id);
+  Object.keys(state.character.classChoices).forEach(key => {
+    if (!validKeys.includes(key)) {
+      delete state.character.classChoices[key];
+    }
+  });
+  
+  if (configs.length === 0) {
+    section.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
+  
+  section.style.display = 'block';
+  container.innerHTML = '';
+  
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px;';
+  
+  configs.forEach(conf => {
+    const choiceCard = document.createElement('div');
+    choiceCard.style.cssText = 'background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--border-radius-lg); padding: 15px; display: flex; flex-direction: column; gap: 8px; transition: border var(--transition-fast);';
+    
+    const label = document.createElement('label');
+    label.style.cssText = 'color: var(--color-accent); font-family: var(--font-sans); font-size: 0.85rem; font-weight: bold; text-transform: uppercase;';
+    label.innerText = conf.label;
+    
+    const select = document.createElement('select');
+    select.className = 'creator-class-choice-select';
+    select.setAttribute('data-id', conf.id);
+    select.setAttribute('data-group', conf.group || '');
+    select.style.cssText = 'background-color: var(--color-bg-darker); border: 1px solid var(--color-border-accent); color: white; padding: 8px 12px; border-radius: var(--border-radius); font-weight: 500; outline: none; width: 100%;';
+    
+    const defOpt = document.createElement('option');
+    defOpt.value = '';
+    defOpt.innerText = `- Wählen -`;
+    select.appendChild(defOpt);
+    
+    conf.options.forEach(opt => {
+      const option = document.createElement('option');
+      option.value = opt;
+      option.innerText = opt;
+      select.appendChild(option);
+    });
+    
+    const savedVal = state.character.classChoices[conf.id] || '';
+    select.value = savedVal;
+    
+    choiceCard.appendChild(label);
+    choiceCard.appendChild(select);
+    grid.appendChild(choiceCard);
+  });
+  
+  container.appendChild(grid);
+  
+  const updateOptionDisabling = () => {
+    const selects = container.querySelectorAll('.creator-class-choice-select');
+    const selectedValues = {};
+    
+    selects.forEach(sel => {
+      const group = sel.getAttribute('data-group');
+      if (group === 'maneuver') {
+        const val = sel.value;
+        if (val) {
+          selectedValues[group] = selectedValues[group] || [];
+          selectedValues[group].push(val);
+        }
+      }
+    });
+    
+    selects.forEach(sel => {
+      const group = sel.getAttribute('data-group');
+      if (group === 'maneuver') {
+        const currentVal = sel.value;
+        const options = sel.querySelectorAll('option');
+        options.forEach(opt => {
+          if (opt.value && opt.value !== currentVal && selectedValues[group]?.includes(opt.value)) {
+            opt.disabled = true;
+          } else {
+            opt.disabled = false;
+          }
+        });
+      }
+    });
+  };
+  
+  const selects = container.querySelectorAll('.creator-class-choice-select');
+  selects.forEach(sel => {
+    sel.addEventListener('change', () => {
+      const id = sel.getAttribute('data-id');
+      state.character.classChoices[id] = sel.value;
+      updateOptionDisabling();
+      updateLivePreview();
+    });
+  });
+  
+  updateOptionDisabling();
+}
+
+function enhanceFeatureDescriptionWithChoices(featureName, originalDesc, char) {
+  if (!char) return originalDesc;
+  
+  if (featureName.includes("Kampfstil")) {
+    const fightingStyles = [];
+    if (char.feats && char.feats.length > 0) {
+      char.feats.forEach(f => {
+        if (!f.featId) return;
+        const feat = db.getFeats().find(item => item.id === f.featId);
+        if (feat && (feat.category === 'Kampfstil' || f.slotId === 'fighting_style')) {
+          fightingStyles.push(`<strong>${feat.name}</strong>: ${feat.description}`);
+        }
+      });
+    }
+    if (fightingStyles.length > 0) {
+      return `<strong>Gewählte(r) Kampfstil(e):</strong><br>${fightingStyles.join("<br>")}<br><br>${originalDesc}`;
+    }
+  }
+
+  if (!char.classChoices) return originalDesc;
+  const choices = char.classChoices;
+  
+  if (featureName.includes("Schüler des Krieges") || featureName.includes("Adept des Krieges")) {
+    const tool = choices["schueler_des_krieges"];
+    if (tool) {
+      return `<strong>Gewähltes Werkzeug:</strong> ${tool}<br>${originalDesc}`;
+    }
+  }
+  
+  if (featureName.includes("Kampfmanöver") || featureName.includes("Kampfüberlegenheit")) {
+    const maneuvers = [];
+    for (let i = 1; i <= 9; i++) {
+      const m = choices[`kampfmanoever_${i}`];
+      if (m) maneuvers.push(m);
+    }
+    if (maneuvers.length > 0) {
+      return `<strong>Gewählte Manöver:</strong> ${maneuvers.join(", ")}<br>${originalDesc}`;
+    }
+  }
+  
+  if (featureName.includes("Göttliche Ordnung")) {
+    const order = choices["goettliche_ordnung"];
+    if (order) {
+      return `<strong>Gewählte Ordnung:</strong> ${order}<br>${originalDesc}`;
+    }
+  }
+  
+  if (featureName.includes("Urtümliche Ordnung")) {
+    const order = choices["urtuemliche_ordnung"];
+    if (order) {
+      return `<strong>Gewählte Ordnung:</strong> ${order}<br>${originalDesc}`;
+    }
+  }
+  
+  if (featureName.includes("Pakt-Geschenk") || featureName.includes("Paktmagie")) {
+    const pact = choices["pakt_geschenk"];
+    if (pact) {
+      return `<strong>Gewähltes Pakt-Geschenk:</strong> ${pact}<br>${originalDesc}`;
+    }
+  }
+  
+  return originalDesc;
+}
+
+function getSubclassSpells(classId, subclassId, level) {
+  const list = [];
+  if (!classId || !subclassId) return list;
+  
+  const mappings = {
+    cleric: {
+      leben: [
+        { lvl: 1, spells: ['segnen', 'wunden_heilen'] },
+        { lvl: 3, spells: ['beistand', 'schwache_genesung'] },
+        { lvl: 5, spells: ['leuchtfeuer_der_hoffnung', 'tote_beleben'] },
+        { lvl: 7, spells: ['aura_des_lebens', 'todesschutz'] },
+        { lvl: 9, spells: ['tote_erwecken', 'vollstaendige_genesung'] }
+      ],
+      licht: [
+        { lvl: 1, spells: ['brennende_haende', 'feenfeuer'] },
+        { lvl: 3, spells: ['dunkelheit', 'sengender_strahl'] },
+        { lvl: 5, spells: ['feuerball', 'tageslicht'] },
+        { lvl: 7, spells: ['feuerwand', 'hueter_des_glaubens'] },
+        { lvl: 9, spells: ['flammenschlag', 'ausspaehung'] }
+      ],
+      list: [
+        { lvl: 1, spells: ['selbstverkleidung', 'person_bezaubern'] },
+        { lvl: 3, spells: ['spiegelbilder', 'spurloses_gehen'] },
+        { lvl: 5, spells: ['flimmern', 'hypnotisches_muster'] },
+        { lvl: 7, spells: ['dimensionstuer', 'verwirrung'] },
+        { lvl: 9, spells: ['person_beherrschen', 'scheingelaende'] }
+      ],
+      krieg: [
+        { lvl: 1, spells: ['goettliche_gunst', 'schild_des_glaubens'] },
+        { lvl: 3, spells: ['magische_waffe', 'schuetzendes_band'] },
+        { lvl: 5, spells: ['kreuzfahrermantel', 'schutzgeister'] },
+        { lvl: 7, spells: ['bewegungsfreiheit', 'steinhaut'] },
+        { lvl: 9, spells: ['flammenschlag', 'zerstoererische_woge'] }
+      ]
+    },
+    druid: {
+      meer: [
+        { lvl: 3, spells: ['nebelwolke', 'windstoss'] },
+        { lvl: 5, spells: ['wasser_atmen', 'windwall'] },
+        { lvl: 7, spells: ['wasser_kontrollieren', 'eissturm'] },
+        { lvl: 9, spells: ['kaeltekegel'] }
+      ],
+      mond: [
+        { lvl: 3, spells: ['wunden_heilen', 'mondstrahl', 'nebelschritt'] }
+      ],
+      sterne: [
+        { lvl: 3, spells: ['lenkendes_geschoss', 'goettliche_fuehrung'] }
+      ]
+    },
+    sorcerer: {
+      aberrant: [
+        { lvl: 3, spells: ['dissonantes_fluestern', 'gedanken_wahrnehmen'] },
+        { lvl: 5, spells: ['hunger_von_hadar', 'verstaendigung'] },
+        { lvl: 7, spells: ['evards_schwarze', 'aberration_herbeirufen'] },
+        { lvl: 9, spells: ['rarys_telepathisches_band', 'telekinese'] }
+      ],
+      drache: [
+        { lvl: 3, spells: ['schild', 'sengender_strahl'] }
+      ],
+      uhrwerk: [
+        { lvl: 3, spells: ['alarm', 'schutz_vor_gut_und_boese', 'beistand', 'schuetzendes_band'] },
+        { lvl: 5, spells: ['schutzkreis', 'verarbeitung'] },
+        { lvl: 7, spells: ['verbannung', 'bewegungsfreiheit'] },
+        { lvl: 9, spells: ['vollstaendige_genesung'] }
+      ]
+    },
+    warlock: {
+      erzfee: [
+        { lvl: 3, spells: ['feenfeuer', 'schlaf', 'gefuehle_besaenftigen', 'nebelschritt'] },
+        { lvl: 5, spells: ['flimmern', 'mit_pflanzen_sprechen'] },
+        { lvl: 7, spells: ['verwirrung', 'maechtige_unsichtbarkeit'] },
+        { lvl: 9, spells: ['person_beherrschen', 'scheingelaende'] }
+      ],
+      celestisch: [
+        { lvl: 3, spells: ['heilendes_wort', 'lenkendes_geschoss', 'beistand', 'schwache_genesung'] },
+        { lvl: 5, spells: ['tageslicht', 'wiederbeleben'] },
+        { lvl: 7, spells: ['todesschutz', 'hueter_des_glaubens'] },
+        { lvl: 9, spells: ['flammenschlag', 'vollstaendige_genesung'] }
+      ],
+      unhold: [
+        { lvl: 3, spells: ['brennende_haende', 'befehl', 'sengender_strahl', 'blindheit_taubheit'] },
+        { lvl: 5, spells: ['feuerball', 'stinkende_wolke'] },
+        { lvl: 7, spells: ['feuerwand', 'verbannung'] },
+        { lvl: 9, spells: ['flammenschlag', 'kaeltekegel'] }
+      ],
+      alter: [
+        { lvl: 3, spells: ['dissonantes_fluestern', 'tashas_fuerchterlicher_lachanfall', 'gedanken_wahrnehmen', 'krone_des_wahnsinns'] },
+        { lvl: 5, spells: ['hellsehen', 'hunger_von_hadar'] },
+        { lvl: 7, spells: ['evards_schwarze', 'verwirrung'] },
+        { lvl: 9, spells: ['person_beherrschen', 'telekinese'] }
+      ]
+    },
+    ranger: {
+      feenwanderer: [
+        { lvl: 3, spells: ['person_bezaubern'] },
+        { lvl: 5, spells: ['nebelschritt'] },
+        { lvl: 9, spells: ['magie_bannen'] },
+        { lvl: 13, spells: ['dimensionstuer'] },
+        { lvl: 17, spells: ['ablenkung'] }
+      ]
+    },
+    paladin: {
+      alten: [
+        { lvl: 3, spells: ['tierfreundschaft', 'verstricken'] },
+        { lvl: 5, spells: ['mondstrahl', 'nebelschritt'] },
+        { lvl: 9, spells: ['mit_pflanzen_sprechen', 'schutz_vor_energie'] },
+        { lvl: 13, spells: ['eissturm', 'steinhaut'] }
+      ],
+      hingabe: [
+        { lvl: 3, spells: ['schutz_vor_gut_und_boese', 'segnen'] },
+        { lvl: 5, spells: ['schwache_genesung', 'zone_der_wahrheit'] },
+        { lvl: 9, spells: ['glyphe_des_schutzes', 'leuchtfeuer_der_hoffnung'] },
+        { lvl: 13, spells: ['bewegungsfreiheit', 'hueter_des_glaubens'] }
+      ],
+      rache: [
+        { lvl: 3, spells: ['verderben', 'zeichen_des_jaegers'] },
+        { lvl: 5, spells: ['person_festhalten', 'nebelschritt'] },
+        { lvl: 9, spells: ['hast', 'schutz_vor_energie'] },
+        { lvl: 13, spells: ['verbannung', 'kreatur_aufspueren'] }
+      ],
+      ruhm: [
+        { lvl: 3, spells: ['lenkendes_geschoss', 'heldenmut'] },
+        { lvl: 5, spells: ['attribut_verbessern', 'magische_waffe'] },
+        { lvl: 9, spells: ['hast', 'schutz_vor_energie'] },
+        { lvl: 13, spells: ['zwang', 'bewegungsfreiheit'] },
+        { lvl: 17, spells: ['flammenschlag'] }
+      ]
+    }
+  };
+  
+  const classObj = mappings[classId];
+  if (classObj) {
+    const subObj = classObj[subclassId];
+    if (subObj) {
+      subObj.forEach(group => {
+        if (level >= group.lvl) {
+          list.push(...group.spells);
+        }
+      });
+    }
+  }
+  return list;
+}
+
+const MANEUVERS_DESCRIPTIONS = {
+  "Ablenkender Schlag (Distracting Strike)": "Wenn du eine Kreatur mit einem Angriffswurf triffst, kannst du einen Überlegenheitswürfel verbrauchen, um zu versuchen, das Ziel abzulenken. Füge dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu. Der nächste Angriffswurf einer anderen Kreatur gegen das Ziel ist im Vorteil, sofern der Angriff vor Beginn deines nächsten Zugs ausgeführt wird.",
+  "Ausfall (Lunging Attack)": "Als Bonusaktion kannst du einen Überlegenheitswürfel verbrauchen und die Spurt-Aktion ausführen. Wenn du dich unmittelbar bevor du einen Nahkampfangriff ausführst im Rahmen der Angriffsaktion in diesem Zug mindestens 1,5 Meter in gerader Linie bewegst, kannst du dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzufügen.",
+  "Bedrohlicher Angriff (Menacing Strike)": "Wenn du eine Kreatur mit einem Angriffswurf triffst, kannst du einen Überlegenheitswürfel verbrauchen, um zu versuchen, das Ziel zu verängstigen. Füge dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu. Das Ziel muss einen Weisheitsrettungswurf bestehen, oder es ist bis zum Ende deines nächsten Zugs verängstigt.",
+  "Doppelschlag (Sweeping Attack)": "Wenn du eine Kreatur im Nahkampf mit einer Waffe oder einem waffenlosen Angriff triffst, kannst du einen Überlegenheitswürfel verbrauchen, um zu versuchen, einer weiteren Kreatur Schaden zuzufügen. Wähle eine andere Kreatur im Abstand von bis zu 1,5 Metern vom ursprünglichen Ziel und in Reichweite aus. Wenn der ursprüngliche Angriffswurf die zweite Kreatur treffen würde, erleidet diese Schaden in Höhe des Ergebnisses des Überlegenheitswürfels. Der Schaden ist von derselben Art wie der des ursprünglichen Angriffs.",
+  "Entwaffnender Angriff (Disarming Attack)": "Wenn du eine Kreatur mit einem Angriffswurf triffst, kannst du einen Überlegenheitswürfel verbrauchen, um zu versuchen, das Ziel zu entwaffnen. Füge dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu. Das Ziel muss einen Stärkerettungswurf bestehen, oder es lässt einen Gegenstand deiner Wahl fallen, den es hält. Dieser Gegenstand landet im Bereich des Ziels.",
+  "Gebieterische Erscheinung (Commanding Presence)": "Wenn du einen Charismawurf (Auftreten, Einschüchtern oder Überzeugen) ausführst, kannst du einen Überlegenheitswürfel verbrauchen und dem Ergebnis hinzufügen.",
+  "Hinterhalt (Ambush)": "Wenn du einen Geschicklichkeitswurf (Heimlichkeit) oder einen Initiativewurf ausführst, kannst du einen Überlegenheitswürfel verbrauchen und dem Ergebnis hinzufügen, sofern du nicht kampfunfähig bist.",
+  "Lockvogeltaktik (Bait and Switch)": "Du kannst in deinem Zug einen Überlegenheitswürfel verbrauchen, um mit einer bereitwilligen Kreatur im Abstand von bis zu 1,5 Metern von dir den Platz zu tauschen. Dazu musst du mindestens 1,5 Meter deiner Bewegung verbrauchen, und die Kreatur darf nicht kampfunfähig sein. Diese Bewegung provoziert keine Gelegenheitsangriffe. Würfle mit dem Überlegenheitswürfel. Bis zum Beginn deines nächsten Zugs erhältst du - oder nach deiner Wahl die andere Kreatur - einen Bonus in Höhe des Würfelergebnisses auf die RK.",
+  "Manövrierender Angriff (Maneuvering Attack)": "Wenn du eine Kreatur mit einem Angriffswurf triffst, kannst du einen Überlegenheitswürfel verbrauchen, um einen deiner Gefährten an eine andere Position zu manövrieren. Füge dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu und wähle eine bereitwillige Kreatur aus, die dich hören oder sehen kann. Diese Kreatur kann ihre Reaktion verwenden, um bis zur Hälfte ihrer Bewegungsrate zurückzulegen, ohne einen Gelegenheitsangriff deines Angriffsziels zu provozieren.",
+  "Parieren (Parry)": "Wenn eine andere Kreatur dir mit einem Nahkampfangriffswurf Schaden zufügt, kannst du eine Reaktion ausführen und einen Überlegenheitswürfel verbrauchen, um den Schaden zu verringern. Ziehe das Ergebnis des Überlegenheitswürfels plus deinen Stärke- oder Geschicklichkeitsmodifikator (nach deiner Wahl) vom Schaden ab.",
+  "Stolperangriff (Trip Attack)": "Wenn du eine Kreatur mit einer Waffe oder einem waffenlosen Angriff triffst, kannst du einen Überlegenheitswürfel verbrauchen und das Ergebnis dem Schadenswurf des Angriffs hinzufügen. Wenn das Ziel von höchstens großer Größe ist, muss es einen Stärkerettungswurf bestehen, oder es wird umgestoßen.",
+  "Stoßangriff (Pushing Attack)": "Wenn du eine Kreatur mit einer Waffe oder einem waffenlosen Angriff triffst, kannst du einen Überlegenheitswürfel verbrauchen, um zu versuchen, das Ziel zurückzustoßen. Füge dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu. Wenn das Ziel von höchstens großer Größe ist, muss es einen Stärkerettungswurf bestehen, oder es wird bis zu 4,5 Meter weit in gerader Linie von dir weggestoßen.",
+  "Taktisches Abschätzen (Tactical Assessment)": "Bei einem Intelligenzwurf (Geschichte oder Nachforschungen) oder einem Weisheitswurf (Motiv erkennen) kannst du einen Überlegenheitswürfel verbrauchen und das Ergebnis dem Attributswurf hinzufügen.",
+  "Tänzelnde Beinarbeit (Evasive Footwork)": "Als Bonusaktion kannst du einen Überlegenheitswürfel verbrauchen und die Rückzug-Aktion ausführen. Außerdem würfelst du mit dem Würfel und fügst das Ergebnis bis zum Beginn deines nächsten Zugs deiner RK hinzu.",
+  "Präzisionsangriff (Precision Attack)": "Wenn du mit einem Angriffswurf scheiterst, kannst du einen Überlegenheitswürfel verbrauchen, mit ihm würfeln und das Ergebnis dem Angriffswurf hinzufügen, um diesen möglicherweise zu einem Treffer zu machen.",
+  "Provozierender Angriff (Goading Attack)": "Wenn du eine Kreatur mit einem Angriffswurf triffst, kannst du einen Überlegenheitswürfel verbrauchen, um zu versuchen, das Ziel zu einem Angriff auf dich zu provozieren. Füge dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu. Das Ziel muss einen Weisheitsrettungswurf bestehen, oder es ist bis zum Ende deines nächsten Zugs bei Angriffswürfen gegen andere Ziele als dich im Nachteil.",
+  "Riposte (Riposte)": "Wenn eine Kreatur dich mit einem Nahkampfangriffswurf verfehlt, kannst du eine Reaktion ausführen und einen Überlegenheitswürfel verbrauchen, um einen Nahkampfangriffswurf mit einer Waffe oder einem waffenlosen Angriff gegen die Kreatur auszuführen. Bei einem Treffer fügst du das Ergebnis des Überlegenheitswürfels dem Angriffsschaden hinzu.",
+  "Schlachtruf (Rally)": "Als Bonusaktion kannst du einen Überlegenheitswürfel verbrauchen, um die Entschlossenheit eines Gefährten zu stärken. Wähle einen Verbündeten im Abstand von bis zu neun Metern von dir aus, der dich hören oder sehen kann. Diese Kreatur erhält temporäre Trefferpunkte in Höhe des Überlegenheitswürfelwurfs plus der Hälfte deiner Kämpferstufe (abgerundet).",
+  "Schlag des Befehlshabers (Commander's Strike)": "Wenn du in deinem Zug die Angriffsaktion ausführst, kannst du einen deiner Angriffe damit ersetzen, dass du einem deiner Gefährten einen Angriff befiehlst. Wähle in diesem Fall eine bereitwillige Kreatur aus, die dich hören oder sehen kann, und verbrauche einen Überlegenheitswürfel. Die ausgewählte Kreatur kann sofort ihre Reaktion verwenden, um einen Angriff mit einer Waffe oder einen waffenlosen Angriff auszuführen. Bei einem Treffer fügt sie dem Schadenswurf das Ergebnis des Überlegenheitswürfels hinzu.",
+  "Täuschungsmanöver (Feinting Attack)": "Als Bonusaktion kannst du einen Überlegenheitswürfel für ein Täuschungsmanöver verbrauchen. Wähle dazu eine Kreatur im Abstand von bis zu 1,5 Metern von dir als Ziel aus. In diesem Zug bist du bei deinem nächsten Angriffswurf gegen dieses Ziel im Vorteil. Wenn dein Angriff trifft, fügst du dem Schadenswurf des Angriffs das Ergebnis des Überlegenheitswürfels hinzu."
+};
+
+const CLASS_DECISIONS_DESCRIPTIONS = {
+  "Beschützer (Übung mit Kriegswaffen & schwerer Rüstung)": "Du wurdest für den Kampf ausgebildet, daher hast du Übung im Umgang mit Kriegswaffen und Vertrautheit mit schwerer Rüstung.",
+  "Thaumaturg (+1 Cantrip, Bonus auf Arkane Kunde/Religion)": "Du kennst einen zusätzlichen Zaubertrick aus der Zauberliste des Klerikers. Außerdem gibt dir deine mystische Verbindung mit dem Göttlichen einen Bonus auf deine Intelligenzwürfe (Arkane Kunde oder Religion) in Höhe deines Weisheitsmodifikators (mindestens +1).",
+  "Hüter (Übung mit Kriegswaffen & mittelschwerer Rüstung)": "Du hast Übung im Umgang mit Kriegswaffen und Vertrautheit mit mittelschwerer Rüstung.",
+  "Magier (+1 Cantrip, Bonus auf Arkane Kunde/Naturkunde)": "Du kennst einen zusätzlichen Zaubertrick aus der Zauberliste des Druiden. Außerdem gibt dir deine mystische Verbindung mit der Natur einen Bonus auf deine Intelligenzwürfe (Arkane Kunde oder Naturkunde) in Höhe deines Weisheitsmodifikators (mindestens +1).",
+  "Pakt der Kette (Verbesserter Vertrauter)": "Du erlernst den Zauber Vertrauten finden und kannst ihn als Ritual wirken. Wenn du ihn wirkst, kannst du eine besondere Form für den Vertrauten wählen (z.B. Imp, Pseudodrache, Quasit oder Sphärenleser).",
+  "Pakt des Buches (+3 Zaubertricks, Buch der Schatten)": "Dein Patron schenkt dir ein Buch der Schatten. Du erlernst drei zusätzliche Zaubertricks deiner Wahl von einer beliebigen Zauberliste. Wenn du das Buch hältst, kannst du diese Zaubertricks wirken.",
+  "Pakt der Klinge (Charisma für Angriffe mit Paktwaffe)": "Du kannst als Bonusaktion eine Paktwaffe in deiner leeren Hand erschaffen oder eine magische Waffe an dich binden. Du hast Übung mit dieser Waffe und kannst dein Charisma anstelle von Stärke oder Geschicklichkeit für Angriffs- und Schadenswürfe verwenden."
+};
+
+function getManeuverDescription(name) {
+  return MANEUVERS_DESCRIPTIONS[name] || "Keine Beschreibung verfügbar.";
+}
+
+function getClassDecisionDescription(name) {
+  return CLASS_DECISIONS_DESCRIPTIONS[name] || "Keine Beschreibung verfügbar.";
+}
+

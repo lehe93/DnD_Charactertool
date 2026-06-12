@@ -635,9 +635,9 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'int',
         grantedSpells: [
-          { spellId: 'prestidigitation', levelReq: 1 },
-          { spellId: 'detect_magic', levelReq: 3 },
-          { spellId: 'misty_step', levelReq: 5 }
+          { spellId: 'taschenspielerei', levelReq: 1 },
+          { spellId: 'magie_entdecken', levelReq: 3 },
+          { spellId: 'nebelschritt', levelReq: 5 }
         ]
       },
       {
@@ -650,9 +650,9 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'wis',
         grantedSpells: [
-          { spellId: 'druidcraft', levelReq: 1 },
-          { spellId: 'longstrider', levelReq: 3 },
-          { spellId: 'pass_without_trace', levelReq: 5 }
+          { spellId: 'druidenkunst', levelReq: 1 },
+          { spellId: 'lange_schritte', levelReq: 3 },
+          { spellId: 'spurloses_gehen', levelReq: 5 }
         ]
       },
       {
@@ -664,9 +664,9 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'cha',
         grantedSpells: [
-          { spellId: 'dancing_lights', levelReq: 1 },
-          { spellId: 'faerie_fire', levelReq: 3 },
-          { spellId: 'darkness', levelReq: 5 }
+          { spellId: 'tanzende_lichter', levelReq: 1 },
+          { spellId: 'feenfeuer', levelReq: 3 },
+          { spellId: 'dunkelheit', levelReq: 5 }
         ]
       }
     ],
@@ -714,7 +714,7 @@ const DEFAULT_RACES = [
       { name: 'Celestische Offenbarung', description: 'Ab Stufe 3 kannst du dich als Bonusaktion für 1 Minute verwandeln (1x pro lange Rast) und einmal pro Zug zusätzlichem Schaden in Höhe deines Übungsbonus zufügen. Wähle eine Form: **Himmlische Flügel** (Fliegen, gleißender Schaden), **Inneres Strahlen** (Licht ausstrahlen, gleißender Schaden für umstehende Kreaturen) oder **Nekrotische Spukgestalt** (Gegner verängstigen, nekrotischer Schaden).' }
     ],
     spellcastingAbility: 'cha',
-    grantedSpells: ['light'],
+    grantedSpells: ['licht'],
     isDefault: true
   },
   {
@@ -742,6 +742,8 @@ const DEFAULT_RACES = [
       { name: 'Dunkelsicht', description: 'Du kannst im Dunkeln 18 Meter (60 Fuß) weit sehen.' },
       { name: 'Außerweltliche Präsenz', description: 'Du kennst den Zaubertrick Thaumaturgie (Thaumaturgy).' }
     ],
+    spellcastingAbility: 'cha',
+    grantedSpells: ['thaumaturgie'],
     subraces: [
       {
         id: 'infernal_tiefling',
@@ -752,9 +754,9 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'cha',
         grantedSpells: [
-          { spellId: 'firebolt', levelReq: 1 },
-          { spellId: 'hellish_rebuke', levelReq: 3 },
-          { spellId: 'darkness', levelReq: 5 }
+          { spellId: 'feuerpfeil', levelReq: 1 },
+          { spellId: 'hoellischer_tadel', levelReq: 3 },
+          { spellId: 'dunkelheit', levelReq: 5 }
         ]
       },
       {
@@ -766,9 +768,9 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'cha',
         grantedSpells: [
-          { spellId: 'poison_spray', levelReq: 1 },
-          { spellId: 'ray_of_sickness', levelReq: 3 },
-          { spellId: 'hold_person', levelReq: 5 }
+          { spellId: 'gift_verspruehen', levelReq: 1 },
+          { spellId: 'strahl_der_uebelkeit', levelReq: 3 },
+          { spellId: 'person_festhalten', levelReq: 5 }
         ]
       },
       {
@@ -780,9 +782,9 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'cha',
         grantedSpells: [
-          { spellId: 'chill_touch', levelReq: 1 },
-          { spellId: 'false_life', levelReq: 3 },
-          { spellId: 'ray_of_enfeeblement', levelReq: 5 }
+          { spellId: 'kalte_hand', levelReq: 1 },
+          { spellId: 'falsches_leben', levelReq: 3 },
+          { spellId: 'schwaechestrahl', levelReq: 5 }
         ]
       }
     ],
@@ -808,8 +810,8 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'int',
         grantedSpells: [
-          { spellId: 'minor_illusion', levelReq: 1 },
-          { spellId: 'speak_with_animals', levelReq: 1 }
+          { spellId: 'einfache_illusion', levelReq: 1 },
+          { spellId: 'mit_tieren_sprechen', levelReq: 1 }
         ]
       },
       {
@@ -821,8 +823,8 @@ const DEFAULT_RACES = [
         ],
         spellcastingAbility: 'int',
         grantedSpells: [
-          { spellId: 'prestidigitation', levelReq: 1 },
-          { spellId: 'mending', levelReq: 1 }
+          { spellId: 'taschenspielerei', levelReq: 1 },
+          { spellId: 'ausbessern', levelReq: 1 }
         ]
       }
     ],
@@ -1285,12 +1287,13 @@ const DEFAULT_CLASSES = [
         name: 'Kampfmeister',
         description: 'Meistere taktische Kampfmanöver und studiere deine Feinde.',
         features: [
-          { level: 3, name: 'Kampfmanöver (Combat Maneuvers)', description: 'Du erlernst 3 Manöver (z. B. Ablenkung, Entwaffnen) und erhältst 4 Überlegenheitswürfe (W8) pro Rast.' },
-          { level: 3, name: 'Schüler des Krieges', description: 'Du erhältst Übung mit einem Handwerkszeug deiner Wahl.' },
-          { level: 7, name: 'Bekannte Manöver II', description: 'Du erlernst 2 weitere Manöver und deine Überlegenheitswürfel werden zu W10.' },
-          { level: 10, name: 'Verbessertes Manöver', description: 'Du erhältst 2 weitere Manöver. Einmal pro kurzer Rast kannst du einen ausgegebenen Überlegenheitswürfel regenerieren.' },
-          { level: 15, name: 'Meistermanöver', description: 'Du erlernst 2 weitere Manöver und deine Überlegenheitswürfel werden zu W12.' },
-          { level: 18, name: 'Unerschöpfliche Überlegenheit', description: 'Wenn du die Initiative auswürfelst und keine Überlegenheitswürfel hast, erhältst du einen zurück.' }
+          { level: 3, name: 'Kampfmanöver (Combat Maneuvers)', description: 'Du erlernst 3 Manöver (z. B. Doppelschlag, Entwaffnender Angriff) und erhältst 4 Überlegenheitswürfel (W8) nach einer kurzen oder langen Rast.' },
+          { level: 3, name: 'Adept des Krieges', description: 'Du erhältst Übung mit einem Handwerkszeug deiner Wahl und einer Fertigkeit deiner Wahl von der Kämpferliste.' },
+          { level: 7, name: 'Kenne deinen Feind', description: 'Als Bonusaktion kannst du Resistenzen, Immunitäten und Anfälligkeiten einer Kreatur in 9 m Entfernung erkennen (1x pro lange Rast oder durch Verbrauch eines Überlegenheitswürfels).' },
+          { level: 7, name: 'Zusätzliche Manöver', description: 'Du erlernst 2 weitere Manöver und erhältst einen zusätzlichen Überlegenheitswürfel (insgesamt 5 Würfel).' },
+          { level: 10, name: 'Verbesserte Kampfüberlegenheit', description: 'Dein Überlegenheitswürfel wird zu einem W10. Du erlernst 2 weitere Manöver.' },
+          { level: 15, name: 'Unermüdlich', description: 'Einmal pro Zug kannst du bei einem Manöver mit 1W8 würfeln, statt einen Überlegenheitswürfel zu verbrauchen. Du erlernst 2 weitere Manöver und erhältst einen zusätzlichen Überlegenheitswürfel (insgesamt 6 Würfel).' },
+          { level: 18, name: 'Ultimative Kampfüberlegenheit', description: 'Deine Überlegenheitswürfel werden zu W12.' }
         ]
       },
       {
@@ -2266,8 +2269,8 @@ const DEFAULT_SPELLS = [
   { id: 'lenkendes_geschoss', name: 'Lenkendes Geschoss', level: 1, school: 'Hervorrufung', page: 286, details: "Zeitaufwand: Aktion | Reichweite: 36 Meter | Komponenten: V,G | Wirkungsdauer: 1 Runde\n\nDu schleuderst einen Lichtblitz auf eine Kreatur in\nReichweite. Führe      einen Fernkampf-Zauberangriff\ngegen\ndas Ziel aus. Bei einem Treffer erleidet es 4W6 gleißenden\nSchaden, und der nächste Angriffswurf, der vor dem Ende\ndeines nächsten Zugs gegen es ausgeführt wird, ist im\nVorteil.\nVerwenden von Zauberplätzen höheren Grades: Für jeden\nZauberplatzgrad über dem 1. wird der Schaden um IW6\nerhöht.\nrer)", classes: ["cleric"], isDefault: true },
   { id: 'leomunds_geheime_truhe', name: 'Leomunds Geheime Truhe', level: 4, school: 'Beschwörung', page: 286, details: "Zeitaufwand: Aktion | Reichweite: Berührung | Komponenten: V, G, M (eine Truhe in den Abmessungen\n\n90 mal 60 mal 60 Zentimeter aus seltenen Materialien\nim Wert von mindestens 5.000 GM und eine winzige\nNachbildung der Truhe aus den gleichen Materialien\nim Wert von mindestens 50 GM)\nWirkungsdauer: Bis der Zauber gebannt wird\nDu versteckst eine Truhe mit ihrem gesamten Inhalt auf der\nÄtherebene. Dazu musst du beide Materialkomponenten\nfür den Zauber berühren, die Truhe und die winzige\nNachbildung. Die Truhe fasst bis zu 324 Liter anorganischen\nMaterials (90 mal 60 mal 60 Zentimeter).\nSolange sich die Truhe auf der Ätherebene befindet,\nkannst du mit einer magischen Aktion die Nachbildung\nberühren, um die Truhe herbeizurufen. Sie erscheint\nin einem freien Bereich auf dem Boden im Abstand von\nbis zu 1,5 Metern von dir. Du kannst die Truhe wieder\nauf die Ätherebene zurückschicken, indem du mit einer\nmagischen Aktion die Truhe und ihre Nachbildung\ngleichzeitig berührst.\nNach 60 Tagen besteht am Ende jedes Tages eine\nkumulative Chance von fünf Prozent, dass der Zauber\nendet. Er endet auch dann, wenn du den Zauber erneut\nwirkst oder die kleine Nachbildung zerstört wird. Wenn\nder Zauber endet, während sich die große Truhe auf der\nÄtherebene befindet, bleibt sie dort, bis sie von dir oder\n‚jemand anderem gefunden wird.", classes: ["wizard"], isDefault: true },
   { id: 'leomunds_winzige_huette', name: 'Leomunds Winzige Hütte', level: 3, school: 'Hervorrufung', page: 287, details: "Zeitaufwand: 1 Minute oder Ritual | Reichweite: Selbst | Komponenten: V, G, M (eine Kristallperle) | Wirkungsdauer: 8 Stunden\n\nUm dich herum entsteht eine Ausströmung von drei Metern\nund bleibt für die Wirkungsdauer ortsfest. Der Zauber\nscheitert beim Wirken, wenn die Ausströmung nicht groß\ngenug ist, um alle Kreaturen in ihrem Bereich vollständig\naufzunehmen.\nKreaturen und Gegenstände, die sich beim Wirken des\nZaubers innerhalb der Ausströmung befinden, können\nsich frei darin bewegen oder bewegt werden. Andere\nKreaturen und Gegenstände können sie nicht passieren\nZauber des höchstens 3. Grades     können nicht durch die\nAusströmung hindurch gewirkt werden, und ihre Effekte\nkönnen sich nicht bis in die Ausströmung erstrecken.\nDie Atmosphäre innerhalb der Ausströmung ist\nunabhängig vom Wetter außerhalb angenehm und trocken\n\"ür die Wirkungsdauer kannst du befehlen, dass innerhalb.\nder Ausströmung dämmriges        Licht oder Dunkelheit\nherrschen soll (keine Aktion erforderlich). Die Ausströmung\nist von außen undurchsichtig und erscheint in einer\ndeiner Wahl. Von innen ist sie durchsichtig.\nDer Zauber endet vorzeitig, wenn du die Ausströmung\nverlässt oder den Zauber erneut wirkst\nwi", classes: ["bard","wizard"], isDefault: true },
-  { id: 'leuchtfeuer_der_hoffnung', name: 'Leuchtfeuer  der Hoffnung', level: 3, school: 'Abwehr', page: 287, details: "Zeitaufwand: Aktion | Reichweite: 9 Meter | Komponenten: V, G | Wirkungsdauer: Konzentration, bis zu ] Minute\n\nWähle eine beliebige Anzahl von Kreaturen in Reichweite\naus. Für die Wirkungsdauer         >des Ziel bei Weisheits-\nTodesrettungswürfen im Vorteil und erhält bei jeder Heilung\ndie höchstmögliche Anzahl von Trefferpunkten zurück.\nLicHt\nZaubertrick der Hervorrufung (Barde, Kleriker, Magier,\nZauberer)\nZeitaufwand: Aktion\nReichweite: Berührung\nKomponenten: V, M (ein Glühwürmchen oder\nPhosphoreszierendes Moos)\nWirkungsdauer: 1 Stunde\nDu berührst einen Gegenstand von höchstens großer Größe,\nder nicht von jemand anderem getragen oder gehalten wird.\nFür die Wirkungsdauer spendet dieser Gegenstand in einem\nRadius von sechs Metern helles Licht und in einem Radius\nvon weiteren sechs Metern dämmriges Licht. Du kannst\ndie Farbe des Lichts frei wählen.\nWird der Gegenstand mit etwas Undurchsichtigem\nabgedeckt, so wird das Licht blockiert. Der Zauber endet\nvorzeitig, wenn du ihn erneut wirkst.", classes: ["cleric"], isDefault: true },
-  { id: 'licht', name: 'Licht', level: 0, school: 'Hervorrufung', page: 299, details: "Zeitaufwand: Aktion | Reichweite: Selbst | Komponenten: V, G | Wirkungsdauer: Konzentration, bis zu 10 Minuten\n\nFür die Wirkungsdauer umgibt kühles Licht deinen\nKörper und spendet in einem Radius von sechs Metern\nhelles   Licht und in einem Radius von weiteren sechs\nMetern dämmriges Licht,\nFür die Wirkungsdauer bist du gegen gleißenden\nSchaden resistent, und deine Nahkampfangriffe bewirken\nbei einem     Treffer zusätzlich 2W6 gleißenden Schaden.\nAußerdem kannst du sofort, nachdem du Schaden durch\neine Kreatur im Abstand von bis zu 18 Metern von dir\nerlitten hast, die du sehen kannst, eine Reaktion ausführen,\num die Kreatur zu einem Konstitutionsrettungswurf zu\nzwingen. Scheitert der Wurf, so ist die Kreatur bis zum\nEnde deines nächsten Zugs blind", classes: ["bard","cleric","sorcerer"], isDefault: true },
+  { id: 'leuchtfeuer_der_hoffnung', name: 'Leuchtfeuer der Hoffnung', level: 3, school: 'Abwehr', page: 287, details: "Zeitaufwand: Aktion | Reichweite: 9 Meter | Komponenten: V, G | Wirkungsdauer: Konzentration, bis zu 1 Minute\n\nWähle eine beliebige Anzahl von Kreaturen in Reichweite aus. Für die Wirkungsdauer ist jedes Ziel bei Weisheits- und Todesrettungswürfen im Vorteil und erhält bei jeder Heilung die höchstmögliche Anzahl von Trefferpunkten zurück.", classes: ["cleric"], isDefault: true },
+  { id: 'licht', name: 'Licht', level: 0, school: 'Hervorrufung', page: 299, details: "Zeitaufwand: Aktion | Reichweite: Berührung | Komponenten: V, M (ein Glühwürmchen oder phosphoreszierendes Moos) | Wirkungsdauer: 1 Stunde\n\nDu berührst einen Gegenstand von höchstens großer Größe, der nicht von jemand anderem getragen oder gehalten wird. Für die Wirkungsdauer spendet dieser Gegenstand in einem Radius von sechs Metern helles Licht und in einem Radius von weiteren sechs Metern dämmriges Licht. Du kannst die Farbe des Lichts frei wählen. Wird der Gegenstand mit etwas Undurchsichtigem abgedeckt, so wird das Licht blockiert. Der Zauber endet vorzeitig, wenn du ihn erneut wirkst.", classes: ["bard","cleric","sorcerer","wizard"], isDefault: true },
   { id: 'macht_der', name: 'Macht der', level: 2, school: 'Illusion', page: 287, details: "Zeitaufwand: Aktion | Reichweite: 18 Meter | Komponenten: V, G, M (ein Stück Vlies) | Wirkungsdauer: Konzentration, bis zu 1 Minute\n\nDu versuchst, im Verstand einer Kreatur in Reichweite,\ndie du sehen kannst, eine Illusion zu erschaffen. Das Z;\nführt einen Intelligenzrettungswurf\naus. Scheitert der\nWurf, so erzeugst du ein geisterhaft sichtbares Phänomen,\nbeispielsweise einen Gegenstand oder eine Kreatur.\nDas Phänomen kann nicht größer sein als ein Würfel mit\ndrei Metern Kantenlänge. Es ist nur für die Wirkungsdauer\nund nur für das Ziel sichtbar. Das Phänomen umfasst auch\nGeräusche, Temperaturen und andere Stimuli,\nDas Ziel kann die Studieren-Aktion ausführen, um das\nPhänomen mit einem Intelligenzwurf (Nachfors \'hungen)\ngegen deinen Zauberrettungswurf-SG zu untersuchen.\nBei einem Erfolg bemerkt das Ziel, dass es sich um eine\nFarbe   Illusion handelt, und der Zauber endet\nSolange das   Ziel vom Zauber betroffen ist, behandelt es\ndas Phänomen, als wäre dieses real.      Unlogische Ergebnisse\nder Interaktion mit dem Phänomen rationalisiert es.\nBeispiel: Wenn das Ziel eine geisterhafte Brücke betreten\nund den Absturz überlebt, so glaubt es weiterhin,\ndie Brücke würde existieren, und sucht sich eine andere\nErklärung für den Sturz.\nDas betroffene Ziel kann sogar Schaden durch das\nPhänomen erleiden, wenn dieses eine gefährliche\nKreatur oder eine anderweitige Gefahr repräsentiert.\nDas Phänomen kann dem Ziel in jedem deiner Züge\n2WB8 psychischen Schaden zufügen, sofern das Ziel sich\nim Bereich des Phänomens oder im Abstand von bis zu\nund     1,5 Metern von ihm aufhält. Das Ziel erlebt den Schaden\nals von einer Art, die zur Illusion passt.", classes: ["bard","wizard"], isDefault: true },
   { id: 'maechtige_unsichtbarkeit', name: 'Mächtige Unsichtbarkeit', level: 4, school: 'Illusion', page: 287, details: "Zeitaufwand: Aktion | Reichweite: Berührung | Komponenten: V, G | Wirkungsdauer: Konzentration, bis zu 1 Minute\n\nEine Kreatur, die du berührs\nZauber endet,\n‚wird unsichtbar,    bis der", classes: ["bard","wizard","sorcerer"], isDefault: true },
   { id: 'maechtiges_trugbild', name: 'Mächtiges Trugbild', level: 3, school: 'Illusion', page: 286, details: "Zauberer)\nZeitaufwand: Aktion\nReichweite: 36 Meter\nKomponenten: V, G, M (ein Stück Vlies)\nWirkungsdauer: Konzentration, bis zu 10 Minuten\nDu erschaffst das Abbild eines Gegenstands, einer Kreatur\noder eines anderen sichtbaren Phänomens, das nicht\ngrößer als ein Würfel mit sechs Metern Kantenlänge sein\ndarf. Das Abbild erscheint an einem Punkt in Reichweite\nund bleibt für die Wirkungsdauer bestehen. Es wirkt\necht, einschließlich passender Geräusche, Gerüche\nund Temperaturen, kann jedoch weder Schaden noch\nZustände bewirken.\n‚Wenn du dich in Reichweite der Illusion befindest,\nkannst du sie mit einer magischen Aktion an einen\nanderen Ort deiner Wahl in Reichweite bewegen. Dabei\nkannst du das Abbild so verändern, dass seine Bewegung\nnatürlich erscheint. Beispiel: Wenn du das Abbild einer\nKreatur erschaffst und bewegst, kannst du es so verändern,\ndass es zu laufen scheint. Außerdem kannst du die Illusion\nverschiedene Geräusche erzeugen oder sogar ein Gespräch\nführen lassen.\nPhysische Interaktionen mit dem Abbild enttarnen es\nals Illusion, da Dinge es einfach durchdringen können.\nEine Kreatur, die das Abbild mit der Studieren-Aktion\nuntersucht, kann mit einem erfolgreichen Intelligenzwurf\n(Nachforschungen) gegen deinen Zauberrettungswurf-\nSG erkennen, dass es sich um eine Illusion handelt.\nIn diesem Fall sieht sie das Abbild als durchscheinend\nund nimmt auch die anderen sensorischen Eigenschaften\nabgeschwächt wahr,\nVerwenden von Zauberplätzen höheren Grades: Bei einem\nZauberplatz ab dem 4. Grad wirkt der Zauber, bis er gebannt\nwird, ohne dass er Konzentration erfordert.", classes: ["bard","warlock"], isDefault: true },
@@ -2707,7 +2710,7 @@ const ALL_SKILLS = {
 function initializeDb() {
   // --- VERSIONED ONE-TIME MIGRATION TO D&D 2024 RULES ---
   const dbVersion = localStorage.getItem('dnd_db_version_2024');
-  const CURRENT_VERSION = '17';
+  const CURRENT_VERSION = '19';
 
   if (dbVersion !== CURRENT_VERSION) {
     // 1. Migrate Races
