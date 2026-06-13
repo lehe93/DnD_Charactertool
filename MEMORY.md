@@ -38,6 +38,26 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 ## 📝 Änderungshistorie
 
+### 13. Juni 2026
+
+#### 21. Korrektur von Wiederbeleben & Gift und Krankheit entdecken
+- **Problem gelöst**: Der Zauber *Wiederbeleben* (`wiederbeleben`) war fälschlicherweise als Grad-1-Zauber deklariert, weshalb ein Paladin auf Stufe 3 ihn erlernen konnte. Zudem fehlte im Namen von *Gift und Krankheit entdecken* (`gift_und_krankheit`) das Wort „entdecken“.
+- **Korrektur**: Der Grad von *Wiederbeleben* wurde auf 3 korrigiert und der Name von *Gift und Krankheit* zu *Gift und Krankheit entdecken* vervollständigt.
+- **Migration v22**: Die DB-Version `CURRENT_VERSION` wurde auf `'22'` angehoben, um die automatische Datenbereinigung und -aktualisierung bei Seiten-Reloads anzustoßen.
+- **Betroffene Datei**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js).
+
+#### 20. Korrektur der Namen von Paladin-Niederstrecken-Zaubern
+- **Problem gelöst**: Die Zauber *Sengendes Niederstrecken* (`sengendes`) und *Blendendes Niederstrecken* (`blendendes`) wurden in der Zauberauswahl fälschlicherweise nur mit ihren Adjektiven ("Sengendes" bzw. "Blendendes") angezeigt.
+- **Korrektur**: Die Namen der Zauber wurden in der `DEFAULT_SPELLS`-Liste in `db.js` zu ihren vollständigen Bezeichnungen abgeändert. Die IDs wurden zur Rückwärtskompatibilität mit bestehenden Charakterprofilen beibehalten.
+- **Migration v21**: Die DB-Version `CURRENT_VERSION` wurde auf `'21'` angehoben, um die reibungslose automatische Datenbereinigung und -aktualisierung bei Seiten-Reloads anzustoßen.
+- **Betroffene Datei**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js).
+
+#### 19. Korrektur der Zaubergrade (Wunden heilen & andere)
+- **Problem gelöst**: Die Zauber *Wunden heilen* (`wunden_heilen`), *Wunden verursachen* (`wunden_verursachen`), *Wasser erschaffen oder zerstören* (`wasser_erschaffen_oder_zerstoeren`), *Vampirgriff* (`vampirgriff`) und *Untote herbeirufen* (`untote_herbeirufen`) waren fälschlicherweise als Grad 0 (Zaubertricks/Cantrips) in der Datenbank eingetragen. Dadurch konnte ein Paladin auf Stufe 3 *Wunden heilen* nicht als Grad 1-Zauber auswählen.
+- **Korrektur**: Die Grade in `DEFAULT_SPELLS` wurden auf die offiziellen D&D-Regeln angepasst (*Wunden heilen*, *Wunden verursachen*, *Wasser erschaffen oder zerstören* -> Grad 1; *Vampirgriff*, *Untote herbeirufen* -> Grad 3).
+- **Migration v20**: Die DB-Version `CURRENT_VERSION` in `db.js` wurde auf `'20'` angehoben, um die automatische Bereinigung und Aktualisierung der Standard-Zauber im Browserspeicher (`localStorage`) bei Page-Reloads anzustoßen.
+- **Betroffene Datei**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js).
+
 ### 12. Juni 2026
 
 #### 18. Zauberwerte (Attribut, Angriffsbonus & Rettungswurf-SG) in PDF-Export
