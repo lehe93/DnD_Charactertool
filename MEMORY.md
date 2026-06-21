@@ -38,6 +38,16 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 ## 📝 Änderungshistorie
 
+### 21. Juni 2026
+
+#### 22. Unterklassen-Zuordnung für Zauber im Einstellungs-Editor
+- **Neue Funktion**: Zauber können im Editor-Tab „Zauber verwalten" nun direkt einer oder mehreren Unterklassen als Pflicht-/Bonus-Zauber zugewiesen werden – ohne Code-Änderungen in `app.js`.
+- **Datenbankfeld**: Jeder Zauber bekommt ein neues optionales Feld `subclassAssignments: [{ classId, subclassId, levelReq }]`.
+- **UI**: Im Zauber-Formular erscheint unterhalb der Klassen-Checkboxen ein neuer Bereich „Unterklassen-Zuordnungen" mit dynamischen Zeilen (Klassen-Dropdown → Unterklassen-Dropdown → Mindest-Level → Löschen-Button).
+- **Logik (app.js)**: `getSubclassSpells()` liest zunächst alle Zauber mit `subclassAssignments` aus der Datenbank; die bisherigen statisch hart-kodierten `mappings` bleiben vollständig als Fallback erhalten, sodass bestehende Unterklassen-Konfigurationen weiterhin funktionieren.
+- **Kein DB-Versionssprung nötig**: Da das neue Feld optional ist und nur addiert wird, ist keine Migration erforderlich.
+- **Betroffene Dateien**: [`index.html`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/index.html), [`editor.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/editor.js), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js).
+
 ### 13. Juni 2026
 
 #### 21. Korrektur von Wiederbeleben & Gift und Krankheit entdecken

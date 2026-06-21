@@ -29,3 +29,15 @@ dist-ssr/
 
 # PDF files
 *.pdf
+
+# Development/scratch scripts & temporary extraction files (not part of the app)
+scratch/
+*.py
+parsed_spells.json
+classes_extract.txt
+scratch_*.txt
+extracted_pages.txt
+equipment_pages.txt
+spell_pages.txt
+inhaltsverzeichnis_ocr.txt
+inhaltsverzeichnis_ocr_layout.txt

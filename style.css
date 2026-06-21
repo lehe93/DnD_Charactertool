@@ -2233,4 +2233,40 @@ body.method-roll .pointbuy-controls { display: none; }
     padding: 10px;
     font-size: 8pt;
   }
+
+  .print-spell-slots-section h4 {
+    color: black !important;
+    text-shadow: none;
+  }
+
+  .print-spell-slot-card {
+    border: 1px solid black !important;
+    border-radius: 4px;
+    padding: 4px 8px;
+    background-color: white !important;
+  }
+
+  input.print-spell-slot-checkbox {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    display: inline-block !important;
+    width: 14px !important;
+    height: 14px !important;
+    border: 1.5px solid black !important;
+    border-radius: 50% !important;
+    outline: none !important;
+    margin: 0 !important;
+    background-color: white !important;
+    cursor: pointer !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  input.print-spell-slot-checkbox:checked {
+    background-color: black !important;
+  }
 }
+

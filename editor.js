@@ -43,9 +43,25 @@ export function initDatabaseEditor(onDbChange) {
   setupSpellForm();
   setupItemForm();
   setupFeatForm();
+  setupSubclassAssignmentBtn();
 
   // Setup DB Backup / Restore & Reset
   setupDbBackupRestoreAndReset();
+
+  // Setup search input listeners
+  const spellsSearch = document.getElementById('editor-spells-search');
+  if (spellsSearch) {
+    spellsSearch.addEventListener('input', () => {
+      renderSpellsList();
+    });
+  }
+
+  const itemsSearch = document.getElementById('editor-items-search');
+  if (itemsSearch) {
+    itemsSearch.addEventListener('input', () => {
+      renderItemsList();
+    });
+  }
 
   // Initial lists rendering
   renderEditorLists();
@@ -201,6 +217,10 @@ function exitEditMode(type) {
   if (type === 'item') {
     const masteryGroup = document.getElementById('item-mastery-group');
     if (masteryGroup) masteryGroup.style.display = 'none';
+  }
+  if (type === 'spell') {
+    const assignContainer = document.getElementById('spell-subclass-assignments-container');
+    if (assignContainer) assignContainer.innerHTML = '';
   }
 }
 
@@ -862,6 +882,90 @@ function renderBackgroundsList() {
 }
 
 // --- SPELLS SECTION ---
+
+/**
+ * Renders one subclass-assignment row inside the spell editor.
+ * @param {string} classId   - pre-selected class id (or '')
+ * @param {string} subclassId - pre-selected subclass id (or '')
+ * @param {number} levelReq  - minimum level (default 1)
+ */
+function renderSubclassAssignmentRow(classId = '', subclassId = '', levelReq = 1) {
+  const container = document.getElementById('spell-subclass-assignments-container');
+  if (!container) return;
+
+  const row = document.createElement('div');
+  row.className = 'subclass-assignment-row';
+  row.style.cssText = 'display: flex; gap: 8px; align-items: center; background: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 10px;';
+
+  const allClasses = db.getClasses().sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de'));
+
+  // --- Class dropdown ---
+  const classSelect = document.createElement('select');
+  classSelect.className = 'subclass-assignment-class';
+  classSelect.style.cssText = 'background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 6px 10px; color: white; flex: 1;';
+  classSelect.innerHTML = '<option value="">-- Klasse --</option>' +
+    allClasses.map(c => `<option value="${c.id}" ${c.id === classId ? 'selected' : ''}>${c.name}</option>`).join('');
+
+  // --- Subclass dropdown (dynamically populated) ---
+  const subclassSelect = document.createElement('select');
+  subclassSelect.className = 'subclass-assignment-subclass';
+  subclassSelect.style.cssText = 'background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 6px 10px; color: white; flex: 1;';
+
+  const populateSubclasses = (selectedClassId, selectedSubId) => {
+    subclassSelect.innerHTML = '<option value="">-- Unterklasse --</option>';
+    if (!selectedClassId) return;
+    const cls = allClasses.find(c => c.id === selectedClassId);
+    if (cls && cls.subclasses && cls.subclasses.length > 0) {
+      cls.subclasses.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub.id;
+        opt.textContent = sub.name;
+        if (sub.id === selectedSubId) opt.selected = true;
+        subclassSelect.appendChild(opt);
+      });
+    }
+  };
+  populateSubclasses(classId, subclassId);
+
+  classSelect.addEventListener('change', () => {
+    populateSubclasses(classSelect.value, '');
+  });
+
+  // --- Level requirement input ---
+  const levelInput = document.createElement('input');
+  levelInput.type = 'number';
+  levelInput.className = 'subclass-assignment-level';
+  levelInput.min = 1;
+  levelInput.max = 20;
+  levelInput.value = levelReq;
+  levelInput.title = 'Mindest-Stufe (Level)';
+  levelInput.placeholder = 'Stufe';
+  levelInput.style.cssText = 'background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 6px 8px; color: white; width: 68px;';
+
+  // --- Delete button ---
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.innerHTML = '<i class="fa-solid fa-times"></i>';
+  deleteBtn.title = 'Zuordnung entfernen';
+  deleteBtn.style.cssText = 'background: none; border: 1px solid var(--color-danger, #dc3545); color: var(--color-danger, #dc3545); border-radius: 4px; padding: 4px 8px; cursor: pointer; flex-shrink: 0;';
+  deleteBtn.addEventListener('click', () => row.remove());
+
+  row.appendChild(classSelect);
+  row.appendChild(subclassSelect);
+  row.appendChild(levelInput);
+  row.appendChild(deleteBtn);
+  container.appendChild(row);
+}
+
+/** Sets up the "Add subclass assignment" button listener */
+function setupSubclassAssignmentBtn() {
+  const btn = document.getElementById('btn-add-subclass-assignment');
+  if (btn && !btn.dataset.listenerAttached) {
+    btn.dataset.listenerAttached = 'true';
+    btn.addEventListener('click', () => renderSubclassAssignmentRow());
+  }
+}
+
 function setupSpellForm() {
   const form = document.getElementById('form-add-spell');
   if (!form) return;
@@ -885,13 +989,25 @@ function setupSpellForm() {
       return;
     }
 
+    // Collect subclass assignments from dynamic rows
+    const subclassAssignments = [];
+    document.querySelectorAll('.subclass-assignment-row').forEach(row => {
+      const cId = row.querySelector('.subclass-assignment-class').value;
+      const sId = row.querySelector('.subclass-assignment-subclass').value;
+      const lvl = parseInt(row.querySelector('.subclass-assignment-level').value) || 1;
+      if (cId && sId) {
+        subclassAssignments.push({ classId: cId, subclassId: sId, levelReq: lvl });
+      }
+    });
+
     const spellData = {
       name,
       level,
       school,
       page,
       details,
-      classes
+      classes,
+      subclassAssignments
     };
 
     if (editId) {
@@ -914,7 +1030,18 @@ function renderSpellsList() {
   const container = document.getElementById('editor-spells-list');
   if (!container) return;
 
-  const spells = db.getSpells();
+  const searchInput = document.getElementById('editor-spells-search');
+  const filterText = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+  let spells = db.getSpells();
+  if (filterText) {
+    spells = spells.filter(s => 
+      (s.name && s.name.toLowerCase().includes(filterText)) ||
+      (s.school && s.school.toLowerCase().includes(filterText)) ||
+      (s.details && s.details.toLowerCase().includes(filterText))
+    );
+  }
+
   container.innerHTML = '';
 
   spells.forEach(spell => {
@@ -967,6 +1094,14 @@ function renderSpellsList() {
         document.querySelectorAll('input[name="spell-class"]').forEach(cb => {
           cb.checked = item.classes.includes(cb.value);
         });
+
+        // Load existing subclass assignments into the UI
+        const assignContainer = document.getElementById('spell-subclass-assignments-container');
+        if (assignContainer) {
+          assignContainer.innerHTML = '';
+          const assignments = item.subclassAssignments || [];
+          assignments.forEach(a => renderSubclassAssignmentRow(a.classId, a.subclassId, a.levelReq || 1));
+        }
       }
     });
   });
@@ -1084,7 +1219,18 @@ function renderItemsList() {
   const container = document.getElementById('editor-items-list');
   if (!container) return;
 
-  const items = db.getEquipment();
+  const searchInput = document.getElementById('editor-items-search');
+  const filterText = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+  let items = db.getEquipment();
+  if (filterText) {
+    items = items.filter(item => 
+      (item.name && item.name.toLowerCase().includes(filterText)) ||
+      (item.category && item.category.toLowerCase().includes(filterText)) ||
+      (item.details && item.details.toLowerCase().includes(filterText))
+    );
+  }
+
   container.innerHTML = '';
 
   items.forEach(item => {

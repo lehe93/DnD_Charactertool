@@ -1105,6 +1105,21 @@
                   </div>
                 </div>
 
+                <div class="form-group" id="subclass-assignments-group" style="border: 1px solid var(--color-border-accent, #4a3a7a); border-radius: var(--border-radius); padding: 12px; background: var(--color-bg-darker);">
+                  <label style="color: var(--color-accent); font-weight: 600; margin-bottom: 4px; display: block;">
+                    <i class="fa-solid fa-sitemap" style="margin-right: 5px;"></i> Unterklassen-Zuordnungen (optional)
+                  </label>
+                  <p style="font-size:0.8rem; color:var(--color-text-muted); margin-bottom: 10px; margin-top: 0;">
+                    Weise diesen Zauber einer Unterklasse als Pflicht-/Bonus-Zauber zu (z.B. Paladin „Schwur der Hingabe" ab Stufe 3).
+                  </p>
+                  <div id="spell-subclass-assignments-container" style="display: flex; flex-direction: column; gap: 8px;">
+                    <!-- Dynamic assignment rows rendered by editor.js -->
+                  </div>
+                  <button type="button" id="btn-add-subclass-assignment" class="btn btn-secondary btn-sm" style="margin-top: 8px; width: fit-content; display: inline-flex; align-items: center; gap: 5px;">
+                    <i class="fa-solid fa-plus"></i> Unterklassen-Zuordnung hinzufügen
+                  </button>
+                </div>
+
                 <div class="form-group">
                   <label for="spell-details-input">Zaubereigenschaften / Beschreibung *</label>
                   <textarea id="spell-details-input" rows="3" placeholder="Reichweite, Zauberzeit, Wirkung, Schaden..." required></textarea>
@@ -1119,6 +1134,9 @@
               <!-- List of spells -->
               <div class="editor-list-pane">
                 <h3>Registrierte Zauber</h3>
+                <div style="margin-bottom: 12px;">
+                  <input type="text" id="editor-spells-search" placeholder="Zauber suchen..." style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white; width: 100%; box-sizing: border-box;">
+                </div>
                 <div class="custom-items-list" id="editor-spells-list">
                   <!-- Spells loaded here -->
                 </div>
@@ -1196,6 +1214,9 @@
               <!-- List of equipment -->
               <div class="editor-list-pane">
                 <h3>Registrierte Ausrüstung</h3>
+                <div style="margin-bottom: 12px;">
+                  <input type="text" id="editor-items-search" placeholder="Ausrüstung suchen..." style="background-color: var(--color-bg-dark); border: 1px solid var(--color-border); border-radius: var(--border-radius); padding: 8px 12px; color: white; width: 100%; box-sizing: border-box;">
+                </div>
                 <div class="custom-items-list" id="editor-items-list">
                   <!-- Equipment loaded here -->
                 </div>

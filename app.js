@@ -2605,6 +2605,7 @@ function renderEquipManager() {
 
 // --- LIVE PREVIEW SIDEBAR UPDATES ---
 function updateLivePreview() {
+  cleanupSpells(state.character);
   const races = db.getRaces();
   const classes = db.getClasses();
   const bgs = db.getBackgrounds();
@@ -3756,6 +3757,40 @@ function prepareAndPrintPdf() {
     `;
   }
 
+  const spellcastingConfig = getClassSpellcastingConfig(char.classId, char.level, char.subclassId, char.classChoices);
+  let spellcastingSlotsHtml = '';
+  if (spellcastingConfig.isSpellcaster) {
+    let slotsListHtml = '';
+    for (let lvl = 1; lvl <= 9; lvl++) {
+      const slots = spellcastingConfig.spellSlots[lvl];
+      if (slots > 0) {
+        let bubbles = '';
+        for (let i = 0; i < slots; i++) {
+          bubbles += `<input type="checkbox" class="print-spell-slot-checkbox" style="-webkit-appearance: none; appearance: none; display: inline-block; width: 14px; height: 14px; border: 1.5px solid black; border-radius: 50%; outline: none; margin: 0; background-color: white; cursor: pointer; vertical-align: middle; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact;" />`;
+        }
+        slotsListHtml += `
+          <div class="print-spell-slot-card" style="display: flex; align-items: center; justify-content: space-between; border: 1px solid black; padding: 4px 10px; border-radius: 4px; background-color: white; break-inside: avoid;">
+            <strong style="font-size: 8.5pt; margin-right: 8px;">Grad ${lvl}:</strong>
+            <span style="font-size: 8pt; color: #555; margin-right: auto;">${slots} ${slots === 1 ? 'Platz' : 'Plätze'}</span>
+            <div style="display: flex; gap: 4px;">
+              ${bubbles}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    if (slotsListHtml) {
+      spellcastingSlotsHtml = `
+        <div class="print-spell-slots-section" style="margin-top: 10px; margin-bottom: 15px; break-inside: avoid; page-break-inside: avoid;">
+          <h4 style="margin: 0 0 8px 0; font-size: 9pt; text-transform: uppercase; color: black; border-bottom: 1px solid black; padding-bottom: 2px;">Zauberplätze (Spell Slots)</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px;">
+            ${slotsListHtml}
+          </div>
+        </div>
+      `;
+    }
+  }
 
   // Equipment list
   let equipmentHtml = '';
@@ -4109,19 +4144,23 @@ function prepareAndPrintPdf() {
     </div>
   `;
 
-  // SEITE 4 (Zuvor 3): Bekannte Zauber
-  if (spellsToShow.length > 0) {
+  // SEITE 4 (Zuvor 3): Bekannte Zauber & Zauberplätze
+  const hasSpellsPage = spellsToShow.length > 0 || spellcastingConfig.isSpellcaster;
+  if (hasSpellsPage) {
     printHtml += `
       <!-- SEITE 4 -->
       <div class="print-page">
         <div class="print-mini-header">
           <span class="print-mini-char-name">${char.name || 'Unbenannter Held'}</span>
-          <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'} | Bekannte Zauber</span>
+          <span class="print-mini-char-meta">${classDisplayName} (Stufe ${char.level}) | ${raceDisplayName || 'Volk'} | Zauber & Zauberplätze</span>
         </div>
 
         <div class="print-box-section" style="flex-grow: 1;">
-          <h3>Bekannte Zauber (Spells)</h3>
+          <h3>Zauber & Zauberplätze (Spells & Spell Slots)</h3>
           ${spellcastingStatsHtml}
+          ${spellcastingSlotsHtml}
+          
+          <h4 style="margin: 15px 0 8px 0; font-size: 9pt; text-transform: uppercase; color: black; border-bottom: 1px solid black; padding-bottom: 2px;">Vorbereitete & Bekannte Zauber</h4>
           <ul class="print-bullet-list">
             ${spellsHtml}
           </ul>
@@ -4941,7 +4980,21 @@ function enhanceFeatureDescriptionWithChoices(featureName, originalDesc, char) {
 function getSubclassSpells(classId, subclassId, level) {
   const list = [];
   if (!classId || !subclassId) return list;
-  
+
+  // 1. DB-EINTRÄGE: Zuerst aus Zauber-Datenbank lesen (subclassAssignments-Feld)
+  //    Diese haben Vorrang und können jederzeit im Editor bearbeitet werden.
+  db.getSpells().forEach(spell => {
+    const assignments = spell.subclassAssignments;
+    if (!assignments || assignments.length === 0) return;
+    assignments.forEach(a => {
+      if (a.classId === classId && a.subclassId === subclassId && level >= (a.levelReq || 1)) {
+        if (!list.includes(spell.id)) list.push(spell.id);
+      }
+    });
+  });
+
+  // 2. FALLBACK: Statische Mappings für Zauber, die noch nicht in der DB erfasst sind.
+  //    Diese werden überschrieben, sobald ein Zauber via Editor eine subclassAssignments-Liste erhält.
   const mappings = {
     cleric: {
       leben: [
@@ -5074,7 +5127,9 @@ function getSubclassSpells(classId, subclassId, level) {
     if (subObj) {
       subObj.forEach(group => {
         if (level >= group.lvl) {
-          list.push(...group.spells);
+          group.spells.forEach(spellId => {
+            if (!list.includes(spellId)) list.push(spellId);
+          });
         }
       });
     }
