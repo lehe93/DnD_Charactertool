@@ -38,6 +38,14 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 ## 📝 Änderungshistorie
 
+### 25. Juni 2026
+
+#### 23. Standard-Unterklassen-Zauber vollständig in Datenbank migriert
+- **Datenbank-Migration**: Alle standardmäßigen Unterklassen-Zauber (z. B. Cleric-Domänenzauber, Paladin-Schwurzauber etc.) wurden aus dem Quellcode in die Spells-Datenbank (`db.js`) überführt.
+- **Datenbank-Version**: Erhöhung von `CURRENT_VERSION` auf `'30'`, um das automatische Seeding der Unterklassen-Zuweisungen (`subclassAssignments`) bei App-Reloads im Browser anzustoßen.
+- **Bereinigung (app.js)**: Das hartkodierte static-Objekt `mappings` in `getSubclassSpells()` wurde vollständig gelöscht. Die Funktion fragt jetzt reaktiv und dynamisch die Spells-Datenbank ab.
+- **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
+
 ### 21. Juni 2026
 
 #### 22. Unterklassen-Zuordnung für Zauber im Einstellungs-Editor
