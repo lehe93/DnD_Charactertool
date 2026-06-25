@@ -4981,8 +4981,8 @@ function getSubclassSpells(classId, subclassId, level) {
   const list = [];
   if (!classId || !subclassId) return list;
 
-  // 1. DB-EINTRÄGE: Zuerst aus Zauber-Datenbank lesen (subclassAssignments-Feld)
-  //    Diese haben Vorrang und können jederzeit im Editor bearbeitet werden.
+  // Aus Zauber-Datenbank lesen (subclassAssignments-Feld)
+  // Diese können jederzeit im Editor bearbeitet werden.
   db.getSpells().forEach(spell => {
     const assignments = spell.subclassAssignments;
     if (!assignments || assignments.length === 0) return;
@@ -4993,147 +4993,6 @@ function getSubclassSpells(classId, subclassId, level) {
     });
   });
 
-  // 2. FALLBACK: Statische Mappings für Zauber, die noch nicht in der DB erfasst sind.
-  //    Diese werden überschrieben, sobald ein Zauber via Editor eine subclassAssignments-Liste erhält.
-  const mappings = {
-    cleric: {
-      leben: [
-        { lvl: 1, spells: ['segnen', 'wunden_heilen'] },
-        { lvl: 3, spells: ['beistand', 'schwache_genesung'] },
-        { lvl: 5, spells: ['leuchtfeuer_der_hoffnung', 'tote_beleben'] },
-        { lvl: 7, spells: ['aura_des_lebens', 'todesschutz'] },
-        { lvl: 9, spells: ['tote_erwecken', 'vollstaendige_genesung'] }
-      ],
-      licht: [
-        { lvl: 1, spells: ['brennende_haende', 'feenfeuer'] },
-        { lvl: 3, spells: ['dunkelheit', 'sengender_strahl'] },
-        { lvl: 5, spells: ['feuerball', 'tageslicht'] },
-        { lvl: 7, spells: ['feuerwand', 'hueter_des_glaubens'] },
-        { lvl: 9, spells: ['flammenschlag', 'ausspaehung'] }
-      ],
-      list: [
-        { lvl: 1, spells: ['selbstverkleidung', 'person_bezaubern'] },
-        { lvl: 3, spells: ['spiegelbilder', 'spurloses_gehen'] },
-        { lvl: 5, spells: ['flimmern', 'hypnotisches_muster'] },
-        { lvl: 7, spells: ['dimensionstuer', 'verwirrung'] },
-        { lvl: 9, spells: ['person_beherrschen', 'scheingelaende'] }
-      ],
-      krieg: [
-        { lvl: 1, spells: ['goettliche_gunst', 'schild_des_glaubens'] },
-        { lvl: 3, spells: ['magische_waffe', 'schuetzendes_band'] },
-        { lvl: 5, spells: ['kreuzfahrermantel', 'schutzgeister'] },
-        { lvl: 7, spells: ['bewegungsfreiheit', 'steinhaut'] },
-        { lvl: 9, spells: ['flammenschlag', 'zerstoererische_woge'] }
-      ]
-    },
-    druid: {
-      meer: [
-        { lvl: 3, spells: ['nebelwolke', 'windstoss'] },
-        { lvl: 5, spells: ['wasser_atmen', 'windwall'] },
-        { lvl: 7, spells: ['wasser_kontrollieren', 'eissturm'] },
-        { lvl: 9, spells: ['kaeltekegel'] }
-      ],
-      mond: [
-        { lvl: 3, spells: ['wunden_heilen', 'mondstrahl', 'nebelschritt'] }
-      ],
-      sterne: [
-        { lvl: 3, spells: ['lenkendes_geschoss', 'goettliche_fuehrung'] }
-      ]
-    },
-    sorcerer: {
-      aberrant: [
-        { lvl: 3, spells: ['dissonantes_fluestern', 'gedanken_wahrnehmen'] },
-        { lvl: 5, spells: ['hunger_von_hadar', 'verstaendigung'] },
-        { lvl: 7, spells: ['evards_schwarze', 'aberration_herbeirufen'] },
-        { lvl: 9, spells: ['rarys_telepathisches_band', 'telekinese'] }
-      ],
-      drache: [
-        { lvl: 3, spells: ['schild', 'sengender_strahl'] }
-      ],
-      uhrwerk: [
-        { lvl: 3, spells: ['alarm', 'schutz_vor_gut_und_boese', 'beistand', 'schuetzendes_band'] },
-        { lvl: 5, spells: ['schutzkreis', 'verarbeitung'] },
-        { lvl: 7, spells: ['verbannung', 'bewegungsfreiheit'] },
-        { lvl: 9, spells: ['vollstaendige_genesung'] }
-      ]
-    },
-    warlock: {
-      erzfee: [
-        { lvl: 3, spells: ['feenfeuer', 'schlaf', 'gefuehle_besaenftigen', 'nebelschritt'] },
-        { lvl: 5, spells: ['flimmern', 'mit_pflanzen_sprechen'] },
-        { lvl: 7, spells: ['verwirrung', 'maechtige_unsichtbarkeit'] },
-        { lvl: 9, spells: ['person_beherrschen', 'scheingelaende'] }
-      ],
-      celestisch: [
-        { lvl: 3, spells: ['heilendes_wort', 'lenkendes_geschoss', 'beistand', 'schwache_genesung'] },
-        { lvl: 5, spells: ['tageslicht', 'wiederbeleben'] },
-        { lvl: 7, spells: ['todesschutz', 'hueter_des_glaubens'] },
-        { lvl: 9, spells: ['flammenschlag', 'vollstaendige_genesung'] }
-      ],
-      unhold: [
-        { lvl: 3, spells: ['brennende_haende', 'befehl', 'sengender_strahl', 'blindheit_taubheit'] },
-        { lvl: 5, spells: ['feuerball', 'stinkende_wolke'] },
-        { lvl: 7, spells: ['feuerwand', 'verbannung'] },
-        { lvl: 9, spells: ['flammenschlag', 'kaeltekegel'] }
-      ],
-      alter: [
-        { lvl: 3, spells: ['dissonantes_fluestern', 'tashas_fuerchterlicher_lachanfall', 'gedanken_wahrnehmen', 'krone_des_wahnsinns'] },
-        { lvl: 5, spells: ['hellsehen', 'hunger_von_hadar'] },
-        { lvl: 7, spells: ['evards_schwarze', 'verwirrung'] },
-        { lvl: 9, spells: ['person_beherrschen', 'telekinese'] }
-      ]
-    },
-    ranger: {
-      feenwanderer: [
-        { lvl: 3, spells: ['person_bezaubern'] },
-        { lvl: 5, spells: ['nebelschritt'] },
-        { lvl: 9, spells: ['magie_bannen'] },
-        { lvl: 13, spells: ['dimensionstuer'] },
-        { lvl: 17, spells: ['ablenkung'] }
-      ]
-    },
-    paladin: {
-      alten: [
-        { lvl: 3, spells: ['tierfreundschaft', 'verstricken'] },
-        { lvl: 5, spells: ['mondstrahl', 'nebelschritt'] },
-        { lvl: 9, spells: ['mit_pflanzen_sprechen', 'schutz_vor_energie'] },
-        { lvl: 13, spells: ['eissturm', 'steinhaut'] }
-      ],
-      hingabe: [
-        { lvl: 3, spells: ['schutz_vor_gut_und_boese', 'segnen'] },
-        { lvl: 5, spells: ['schwache_genesung', 'zone_der_wahrheit'] },
-        { lvl: 9, spells: ['glyphe_des_schutzes', 'leuchtfeuer_der_hoffnung'] },
-        { lvl: 13, spells: ['bewegungsfreiheit', 'hueter_des_glaubens'] }
-      ],
-      rache: [
-        { lvl: 3, spells: ['verderben', 'zeichen_des_jaegers'] },
-        { lvl: 5, spells: ['person_festhalten', 'nebelschritt'] },
-        { lvl: 9, spells: ['hast', 'schutz_vor_energie'] },
-        { lvl: 13, spells: ['verbannung', 'kreatur_aufspueren'] }
-      ],
-      ruhm: [
-        { lvl: 3, spells: ['lenkendes_geschoss', 'heldenmut'] },
-        { lvl: 5, spells: ['attribut_verbessern', 'magische_waffe'] },
-        { lvl: 9, spells: ['hast', 'schutz_vor_energie'] },
-        { lvl: 13, spells: ['zwang', 'bewegungsfreiheit'] },
-        { lvl: 17, spells: ['flammenschlag'] }
-      ]
-    }
-  };
-  
-  const classObj = mappings[classId];
-  if (classObj) {
-    const subObj = classObj[subclassId];
-    if (subObj) {
-      subObj.forEach(group => {
-        if (level >= group.lvl) {
-          group.spells.forEach(spellId => {
-            if (!list.includes(spellId)) list.push(spellId);
-          });
-        }
-      });
-    }
-  }
   return list;
 }
 
