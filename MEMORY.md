@@ -38,6 +38,21 @@ Um Kollisionen mit dem beruflichen GitHub-Account auf diesem Rechner zu vermeide
 
 ## 📝 Änderungshistorie
 
+### 18. Juli 2026
+
+#### 24. Klassen-Entscheidungen (Thaumaturg & Magier) & Profizienzen (D&D 2024)
+- **Reaktives Update der Zaubertrick-Auswahl**: Die Klassen-Entscheidungen (Wahl von Magier/Hüter beim Druiden, Thaumaturg/Beschützer beim Kleriker) aktualisieren nun reaktiv die Zauberauswahl und die Cantrip-Counter in Schritt 4.
+- **Datenbank-Version (v31)**: Die Standard-Klassenbeschreibungen in `db.js` wurden an die 2024-Regeln angepasst und die DB-Version `CURRENT_VERSION` auf `'31'` erhöht, um die Änderungen reibungslos im Browserspeicher zu seeden.
+- **Thaumaturg / Magier Zauber- & Fertigkeiten-Boni**:
+  - Thaumaturg (Kleriker) erhöht die maximalen Cantrips (`cantripsMax`) um 1.
+  - Eine neue Funktion `calculateSkillModifier` addiert den Weisheits-Modifikator (min. +1) auf *Arkane Kunde* / *Naturkunde* (Druide Magier) sowie *Arkane Kunde* / *Religion* (Kleriker Thaumaturg).
+- **Hüter / Beschützer Profizienzen**:
+  - Beschützer (Kleriker) gewährt Übung mit schweren Rüstungen und Kriegswaffen.
+  - Hüter (Druide) gewährt Übung mit mittelschweren Rüstungen und Kriegswaffen.
+- **Betroffene Dateien**: [`db.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/db.js), [`app.js`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/app.js) und [`MEMORY.md`](file:///home/leolaptop/Schreibtisch/CODING/DnD%20Charactertool/MEMORY.md).
+
+---
+
 ### 25. Juni 2026
 
 #### 23. Standard-Unterklassen-Zauber vollständig in Datenbank migriert

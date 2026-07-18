@@ -1089,7 +1089,7 @@ const DEFAULT_CLASSES = [
     },
     features: [
       { level: 1, name: 'Zauberwirken', description: 'Du kannst Klerikerzauber wirken. Basiert auf Weisheit.' },
-      { level: 1, name: 'Göttliche Ordnung', description: 'Wähle: Beschützer (Übung mit Kriegswaffen und schweren Rüstungen) oder Gelehrter (Expertise in zwei Klerikerfertigkeiten).' },
+      { level: 1, name: 'Göttliche Ordnung', description: 'Wähle: Beschützer (Übung mit Kriegswaffen & schwerer Rüstung) oder Thaumaturg (+1 Cantrip, Bonus auf Arkane Kunde/Religion).' },
       { level: 2, name: 'Göttliche Macht fokussieren', description: 'Kanalisiere göttliche Energie 2x pro kurze/lange Rast: Göttlicher Funke (Heilen/Schaden) und Untote vertreiben.' },
       { level: 4, name: 'Attributswerterhöhung', description: 'Erhöhe einen Attributswert um 2 oder zwei Werte um je 1 (max. 20), oder wähle ein anderes Talent.' },
       { level: 5, name: 'Machtvolle Channelmagie', description: 'Greife auf gestärkte Göttliche Macht fokussieren-Optionen zu.' },
@@ -1170,7 +1170,7 @@ const DEFAULT_CLASSES = [
     features: [
       { level: 1, name: 'Zauberwirken', description: 'Du kannst Druidenzauber wirken. Basiert auf Weisheit.' },
       { level: 1, name: 'Druidisch', description: 'Du beherrschst die Geheimsprache der Druiden und hast den Zauber Mit Tieren sprechen stets vorbereitet.' },
-      { level: 1, name: 'Urtümliche Ordnung', description: 'Wähle: Magier (Cantrip + WEI auf Naturkunde/Arkane Kunde) oder Beschützer (Übung mit Kriegswaffen und schweren Rüstungen).' },
+      { level: 1, name: 'Urtümliche Ordnung', description: 'Wähle: Magier (+1 Cantrip, Bonus auf Arkane Kunde/Naturkunde) oder Wächter (Übung mit Kriegswaffen & mittelschwerer Rüstung).' },
       { level: 2, name: 'Tiergestalt', description: 'Als Bonusaktion: Nimm die Gestalt eines erlernten Tieres an (2 Anwendungen pro kurze/lange Rast).' },
       { level: 2, name: 'Wilder Gefährte', description: 'Verbrauche eine Tiergestalt/Zauberslot, um den Zauber Vertrauten finden ohne Materialkomponenten zu wirken.' },
       { level: 4, name: 'Attributswerterhöhung', description: 'Erhöhe einen Attributswert um 2 oder zwei Werte um je 1 (max. 20), oder wähle ein anderes Talent.' },
@@ -2698,7 +2698,7 @@ const ALL_SKILLS = {
 function initializeDb() {
   // --- VERSIONED ONE-TIME MIGRATION TO D&D 2024 RULES ---
   const dbVersion = localStorage.getItem('dnd_db_version_2024');
-  const CURRENT_VERSION = '30';
+  const CURRENT_VERSION = '31';
 
   if (dbVersion !== CURRENT_VERSION) {
     // 1. Migrate Races

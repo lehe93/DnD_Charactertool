@@ -1709,6 +1709,9 @@ export function getClassSpellcastingConfig(classId, level, subclassId, classChoi
       config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
     } else if (classId === 'cleric') {
       config.cantripsMax = level >= 10 ? 5 : (level >= 4 ? 4 : 3);
+      if (classChoices && classChoices.goettliche_ordnung && classChoices.goettliche_ordnung.startsWith("Thaumaturg")) {
+        config.cantripsMax += 1;
+      }
     } else if (classId === 'druid') {
       config.cantripsMax = level >= 10 ? 4 : (level >= 4 ? 3 : 2);
       // Primal Order: Magier gives +1 cantrip
@@ -2603,6 +2606,31 @@ function renderEquipManager() {
   });
 }
 
+function calculateSkillModifier(char, skillKey, totalStats, isProf, profBonus) {
+  const skill = db.getSkills()[skillKey];
+  if (!skill) return 0;
+
+  let mod = calculateMod(totalStats[skill.ability] || 10) + (isProf ? profBonus : 0);
+
+  // Apply Druid Primal Order: Magier (+Wis Mod, min +1 to Arcana or Nature checks)
+  if (char.classId === 'druid' && char.classChoices && char.classChoices.urtuemliche_ordnung) {
+    if (char.classChoices.urtuemliche_ordnung.startsWith("Magier") && (skillKey === 'arcana' || skillKey === 'nature')) {
+      const wisMod = calculateMod(totalStats.wis || 10);
+      mod += Math.max(1, wisMod);
+    }
+  }
+
+  // Apply Cleric Divine Order: Thaumaturg (+Wis Mod, min +1 to Arcana or Religion checks)
+  if (char.classId === 'cleric' && char.classChoices && char.classChoices.goettliche_ordnung) {
+    if (char.classChoices.goettliche_ordnung.startsWith("Thaumaturg") && (skillKey === 'arcana' || skillKey === 'religion')) {
+      const wisMod = calculateMod(totalStats.wis || 10);
+      mod += Math.max(1, wisMod);
+    }
+  }
+
+  return mod;
+}
+
 // --- LIVE PREVIEW SIDEBAR UPDATES ---
 function updateLivePreview() {
   cleanupSpells(state.character);
@@ -2667,9 +2695,7 @@ function updateLivePreview() {
     state.character.proficientSkills.forEach(skillKey => {
       const skill = skills[skillKey];
       if (!skill) return;
-      const abilityValue = totalStats[skill.ability];
-      const abilityMod = calculateMod(abilityValue);
-      const totalSkillMod = abilityMod + profVal;
+      const totalSkillMod = calculateSkillModifier(state.character, skillKey, totalStats, true, profVal);
       
       const li = document.createElement('li');
       li.innerHTML = `<strong>${skill.name}</strong> (${ABILITY_ABBREVIATIONS[skill.ability.toLowerCase()] || skill.ability.toUpperCase()}) <span style="float:right;">${getModSign(totalSkillMod)}</span>`;
@@ -2986,6 +3012,15 @@ function getCharacterArmorProficiencies(char) {
   if (!cls) return [];
   
   let profs = [...(cls.armorProficiencies || [])];
+
+  if (char.classChoices) {
+    if (char.classChoices.goettliche_ordnung && char.classChoices.goettliche_ordnung.startsWith("Beschützer")) {
+      if (!profs.includes('Schwere Rüstung')) profs.push('Schwere Rüstung');
+    }
+    if (char.classChoices.urtuemliche_ordnung && char.classChoices.urtuemliche_ordnung.startsWith("Wächter")) {
+      if (!profs.includes('Mittelschwere Rüstung')) profs.push('Mittelschwere Rüstung');
+    }
+  }
   
   // Subclass College of Valor (wagemut) for Bard level >= 3
   if (char.classId === 'bard' && (char.level || 1) >= 3 && char.subclassId === 'wagemut') {
@@ -3024,6 +3059,15 @@ function getCharacterWeaponProficiencies(char) {
   if (!cls) return [];
   
   let profs = [...(cls.weaponProficiencies || [])];
+
+  if (char.classChoices) {
+    if (char.classChoices.goettliche_ordnung && char.classChoices.goettliche_ordnung.startsWith("Beschützer")) {
+      if (!profs.includes('Kriegswaffen')) profs.push('Kriegswaffen');
+    }
+    if (char.classChoices.urtuemliche_ordnung && char.classChoices.urtuemliche_ordnung.startsWith("Wächter")) {
+      if (!profs.includes('Kriegswaffen')) profs.push('Kriegswaffen');
+    }
+  }
   
   // Subclass College of Valor (wagemut) for Bard level >= 3
   if (char.classId === 'bard' && (char.level || 1) >= 3 && char.subclassId === 'wagemut') {
@@ -3464,7 +3508,7 @@ function prepareAndPrintPdf() {
   let skillsHtml = '';
   Object.entries(skills).forEach(([key, info]) => {
     const isProf = char.proficientSkills.includes(key);
-    const mod = calculateMod(totalStats[info.ability]) + (isProf ? profBonus : 0);
+    const mod = calculateSkillModifier(char, key, totalStats, isProf, profBonus);
     skillsHtml += `
       <div class="print-row-item">
         <span class="print-dot ${isProf ? 'checked' : ''}"></span>
@@ -4764,8 +4808,8 @@ function getClassChoicesConfig(classId, subclassId, level) {
       id: 'goettliche_ordnung',
       label: 'Göttliche Ordnung',
       options: [
-        "Beschützer (Übung mit Kriegswaffen und schweren Rüstungen)",
-        "Gelehrter (Expertise in zwei Klerikerfertigkeiten)"
+        "Beschützer (Übung mit Kriegswaffen & schwerer Rüstung)",
+        "Thaumaturg (+1 Cantrip, Bonus auf Arkane Kunde/Religion)"
       ],
       group: 'order'
     });
@@ -4776,8 +4820,8 @@ function getClassChoicesConfig(classId, subclassId, level) {
       id: 'urtuemliche_ordnung',
       label: 'Urtümliche Ordnung',
       options: [
-        "Magier (Zusätzlicher Zaubertrick + WEI auf Naturkunde/Arkane Kunde)",
-        "Beschützer (Übung mit Kriegswaffen und schweren Rüstungen)"
+        "Magier (+1 Cantrip, Bonus auf Arkane Kunde/Naturkunde)",
+        "Wächter (Übung mit Kriegswaffen & mittelschwerer Rüstung)"
       ],
       group: 'order'
     });
@@ -4906,6 +4950,7 @@ function renderClassChoices() {
       const id = sel.getAttribute('data-id');
       state.character.classChoices[id] = sel.value;
       updateOptionDisabling();
+      renderSpellcastingSelection();
       updateLivePreview();
     });
   });
@@ -5022,7 +5067,7 @@ const MANEUVERS_DESCRIPTIONS = {
 const CLASS_DECISIONS_DESCRIPTIONS = {
   "Beschützer (Übung mit Kriegswaffen & schwerer Rüstung)": "Du wurdest für den Kampf ausgebildet, daher hast du Übung im Umgang mit Kriegswaffen und Vertrautheit mit schwerer Rüstung.",
   "Thaumaturg (+1 Cantrip, Bonus auf Arkane Kunde/Religion)": "Du kennst einen zusätzlichen Zaubertrick aus der Zauberliste des Klerikers. Außerdem gibt dir deine mystische Verbindung mit dem Göttlichen einen Bonus auf deine Intelligenzwürfe (Arkane Kunde oder Religion) in Höhe deines Weisheitsmodifikators (mindestens +1).",
-  "Hüter (Übung mit Kriegswaffen & mittelschwerer Rüstung)": "Du hast Übung im Umgang mit Kriegswaffen und Vertrautheit mit mittelschwerer Rüstung.",
+  "Wächter (Übung mit Kriegswaffen & mittelschwerer Rüstung)": "Du hast Übung im Umgang mit Kriegswaffen und Vertrautheit mit mittelschwerer Rüstung.",
   "Magier (+1 Cantrip, Bonus auf Arkane Kunde/Naturkunde)": "Du kennst einen zusätzlichen Zaubertrick aus der Zauberliste des Druiden. Außerdem gibt dir deine mystische Verbindung mit der Natur einen Bonus auf deine Intelligenzwürfe (Arkane Kunde oder Naturkunde) in Höhe deines Weisheitsmodifikators (mindestens +1).",
   "Pakt der Kette (Verbesserter Vertrauter)": "Du erlernst den Zauber Vertrauten finden und kannst ihn als Ritual wirken. Wenn du ihn wirkst, kannst du eine besondere Form für den Vertrauten wählen (z.B. Imp, Pseudodrache, Quasit oder Sphärenleser).",
   "Pakt des Buches (+3 Zaubertricks, Buch der Schatten)": "Dein Patron schenkt dir ein Buch der Schatten. Du erlernst drei zusätzliche Zaubertricks deiner Wahl von einer beliebigen Zauberliste. Wenn du das Buch hältst, kannst du diese Zaubertricks wirken.",
