@@ -1,6 +1,16 @@
 # D&D Charakter-Schmiede & Tresor
 
-Ein interaktives, responsives Web-Tool zum schnellen Erstellen und Verwalten von Dungeons & Dragons (5e) Charakterblättern.
+Ein interaktives, responsives Web-Tool zum schnellen Erstellen und Verwalten von Dungeons & Dragons (5.5e) Charakterbögen. Das Tool ist aktuell nur in deutscher Sprache verfügbar. 
+
+## Credits & Rechtliches:
+Dungeons and Dragons ist eine Marke und ein Spielsystem von Wizards of the Coast. Ich habe weder die Rechte an dem Spiel noch an den Inhalten. Dieses Tool soll für deutschsprachige Spieler*innen das Erstellen und Entwickeln ihrer Charaktere vereinfachen. 
+
+--- 
+## Offene To-Dos: 
+- [ ] Zaubersprüche prüfen und anpassen (fehlerhafte OCR-Scan-Übertragungen beseitigen)
+- [ ] Ausrüstungsgegenstände prüfen und anpassen 
+
+---
 
 ## Features
 
@@ -14,10 +24,11 @@ Ein interaktives, responsives Web-Tool zum schnellen Erstellen und Verwalten von
 ## So startest du das Tool
 
 Da dieses Projekt auf modernen JavaScript-Modulen (`ES6 Modules`) basiert, blockieren Browser das direkte Öffnen der `index.html` über den Dateipfad (`file://`) aus Sicherheitsgründen (CORS). Das Tool muss über einen lokalen Webserver laufen.
+Lade das Repo auf deinen Computer.  
 
 ### Option A: Python (Empfohlen & am schnellsten)
 
-Da du Python auf deinem Linux-System installiert hast, kannst du den Server einfach im Projektordner starten:
+Wenn du Python auf deinem System installiert hast, kannst du den lokalen Server einfach im Projekt- bzw. Programmordner über das Terminal starten:
 
 ```bash
 python3 -m http.server 8000
@@ -31,3 +42,8 @@ python3 -m http.server 8000
 ### Option B: VS Code Extension
 
 Falls du VS Code benutzt, kannst du die Extension **"Live Server"** installieren und unten rechts auf **"Go Live"** klicken.
+
+--- 
+
+## Wie das Tool entstanden ist
+Das Tool ist maßgeblich mit Gemini entwickelt und gevibecodet worden. Nur vereinzelt habe ich in den Code eingegriffen bzw. mit KI-Support (again: Gemini) verändert. 
